@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const koncertOldList = document.querySelector('#koncert-old-list');
     const countEl = document.querySelector('#count');
 
-    fetch('https://www.rezatyrakety.cz/be/be.php')
+    fetch('be/be.php')
         .then(response => {
             if (!response.ok) throw new Error(response.statusText || 'Network response was not ok');
             return response.json();
@@ -62,21 +62,87 @@ function renderUpcoming(data, container) {
         node.querySelector('.gig-month').textContent = monthsGen[d.getMonth()];
         node.querySelector('.gig-year').textContent = d.getFullYear();
         node.querySelector('.gig-when').textContent = `${days[d.getDay()]} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-        node.querySelector('.gig-name').textContent = item.jmeno || '';
+        node.querySelector('.gig-name').textContent = item.club_name || '';
 
         const place = node.querySelector('.gig-place');
-        if (item.adresaUlice) place.append(item.adresaUlice);
-        if (item.adresaUlice && item.adresaMesto) place.append(', ');
-        if (item.adresaMesto) {
+        if (item.street) place.append(item.street);
+        if (item.street && item.city) place.append(', ');
+        if (item.city) {
             const city = document.createElement('b');
-            city.textContent = item.adresaMesto;
+            city.textContent = item.city;
             place.append(city);
         }
 
-        node.querySelector('.gig-note').textContent = item.poznamka || '';
+        node.querySelector('.gig-note').textContent = noteText(item.note);
+
+        const map = mapUrl(item);
+        const mapLink = node.querySelector('.gig-map');
+        if (map && Number(item.is_canceled) !== 1) {
+            mapLink.href = map;
+            mapLink.setAttribute('aria-label', `Mapa: ${item.club_name || ''}, ${item.city || ''}`);
+            mapLink.hidden = false;
+        }
+
+        if (Number(item.is_canceled) === 1) {
+            node.classList.add('gig--canceled');
+            const when = node.querySelector('.gig-when');
+            const tag = document.createElement('span');
+            tag.className = 'gig-canceled';
+            tag.textContent = 'Zrušeno';
+            when.prepend(tag);
+        }
         ul.appendChild(node);
     });
     container.replaceChildren(ul);
+}
+
+/**
+ * GPS klubu → [šířka, délka]. Stejná pravidla jako v admin/admin.js:
+ * „49°44'46.0"N,13°22'37.6"E“, „49.745N, 13.375E“ i „49.745, 13.375“.
+ */
+function parseGps(s) {
+    if (!s) return null;
+    const dms = [...String(s).matchAll(/(\d+(?:\.\d+)?)\D{0,2}°\s*(\d+(?:\.\d+)?)?'?\s*(\d+(?:\.\d+)?)?"?\s*([NSEW])?/gi)];
+    if (dms.length >= 2) {
+        return dms.slice(0, 2).map(m => {
+            const x = +m[1] + (+m[2] || 0) / 60 + (+m[3] || 0) / 3600;
+            return /[SW]/i.test(m[4] || '') ? -x : x;
+        });
+    }
+    const parts = [...String(s).matchAll(/([NSEW])?\s*(-?\d+(?:\.\d+)?)\s*°?\s*([NSEW])?/gi)].slice(0, 2);
+    if (parts.length < 2) return null;
+    const v = parts.map(m => {
+        const hemi = (m[1] || m[3] || '').toUpperCase();
+        return { x: /[SW]/.test(hemi) ? -Math.abs(+m[2]) : +m[2], hemi };
+    });
+    if (/[EW]/.test(v[0].hemi) || /[NS]/.test(v[1].hemi)) v.reverse();
+    return [v[0].x, v[1].x];
+}
+
+/** Odkaz na Mapy.cz: podle GPS, jinak hledání podle adresy. */
+function mapUrl(item) {
+    const g = parseGps(item.gps);
+    if (g) return `https://mapy.cz/zakladni?source=coor&id=${g[1]},${g[0]}&x=${g[1]}&y=${g[0]}&z=16`;
+    const q = [item.club_name, item.street, item.city].filter(Boolean).join(', ');
+    return q ? `https://mapy.cz/zakladni?q=${encodeURIComponent(q)}` : null;
+}
+
+/**
+ * Poznámka koncertu jako prostý text. Starší poznámky obsahují HTML
+ * (seznamy kapel <ul><li>…), z něj se bere jen text: „Katana, Flaxa, …“.
+ * DOMParser nespouští skripty a výsledek jde vždy přes textContent.
+ */
+function noteText(note) {
+    if (!note) return '';
+    if (!/[<&]/.test(note)) return note.trim();
+    const body = new DOMParser().parseFromString(note, 'text/html').body;
+    body.querySelectorAll('br').forEach(br => br.replaceWith(' '));
+    body.querySelectorAll('li').forEach(li => { li.prepend(' '); li.append(','); });
+    return body.textContent
+        .replace(/\s+/g, ' ')
+        .replace(/\s+,/g, ',')
+        .replace(/,\s*$/, '')
+        .trim();
 }
 
 function renderPast(data, count, container, countEl) {
@@ -94,8 +160,9 @@ function renderPast(data, count, container, countEl) {
         const node = tmpl.content.firstElementChild.cloneNode(true);
         const d = new Date(element.date * 1000);
         node.querySelector('.date-old').textContent = `${pad(d.getDate())}. ${pad(d.getMonth() + 1)}. ${d.getFullYear()}`;
-        node.querySelector('.adresaMesto').textContent = element.adresaMesto || '';
-        node.querySelector('.jmeno').textContent = element.jmeno || '';
+        node.querySelector('.adresaMesto').textContent = element.city || '';
+        node.querySelector('.jmeno').textContent = element.club_name || '';
+        node.querySelector('.past-note').textContent = noteText(element.note);
         ul.appendChild(node);
     });
     container.replaceChildren(ul);

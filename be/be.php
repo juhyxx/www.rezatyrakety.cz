@@ -17,18 +17,18 @@
 		die('Error : ('. $mysqli->connect_errno .') '. $mysqli->connect_error);
 	}
 	$mysqli->query("SET CHARACTER SET utf8");
-	$result = $mysqli->query("SELECT * FROM view_koncerty WHERE datum >= now() ORDER BY datum ASC LIMIT 0 , 10");
+	$result = $mysqli->query("SELECT * FROM concerts_view WHERE starts_at >= now() ORDER BY starts_at ASC LIMIT 0 , 10");
 	while($row = $result->fetch_array(MYSQLI_ASSOC)) {
 		array_push($output['result']['koncerts'], $row);
 	}
 
-	$result = $mysqli->query("SELECT count(*) as count FROM view_koncerty WHERE datum < now()");
+	$result = $mysqli->query("SELECT count(*) as count FROM concerts_view WHERE starts_at < now() AND is_canceled = 0");
 	if ($row = $result->fetch_array(MYSQLI_ASSOC)) {
 
 	    $output['result']['oldkoncerts-count'] = $row["count"];
 	}
 
-	$result = $mysqli->query("SELECT * FROM view_koncerty WHERE datum < now() ORDER BY datum DESC limit 200");
+	$result = $mysqli->query("SELECT * FROM concerts_view WHERE starts_at < now() AND is_canceled = 0 ORDER BY starts_at DESC limit 200");
 	while ($row = $result->fetch_array(MYSQLI_ASSOC)) {
 	    array_push($output['result']['oldkoncerts'], $row);
 	}
