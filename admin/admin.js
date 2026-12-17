@@ -461,7 +461,7 @@ const views = {
 
         root.innerHTML = `
             <div class="page-head"><div><h1>Kluby</h1><span class="rule"></span></div>
-                <button class="btn btn-rust" id="add">+ Nový klub</button></div>
+                <div class="page-actions"><button class="btn btn-ghost" id="match">Propojit s bookingem</button><button class="btn btn-rust" id="add">+ Nový klub</button></div></div>
             <section class="paper">
                 <div class="toolbar">
                     <div class="chips" id="active">
@@ -548,6 +548,10 @@ const views = {
             draw();
         };
         $('#add').onclick = () => openClub();
+        $('#match').onclick = () =>
+            loadBooking()
+                .then(() => window.RRBooking.openMatcher())
+                .catch((e) => toast(e.message, 'error'));
         $('#rows').onclick = (e) => {
             if (e.target.closest('[data-stop]')) return;
             const tr = e.target.closest('tr[data-id]');
@@ -647,18 +651,70 @@ const views = {
     },
 };
 
+/* ------------------------------------------------------------ booking (líně) */
+
+let bookingLoad = null;
+/** booking.js, booking.css a Leaflet se načtou až při prvním otevření bookingu. */
+function loadBooking() {
+    if (window.RRBooking) return Promise.resolve();
+    if (bookingLoad) return bookingLoad;
+    const { vBookingJs = '', vBookingCss = '' } = document.body.dataset; // md5 z index.php
+    const css = (href) => document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }));
+    const js = (src) =>
+        new Promise((resolve, reject) => {
+            const s = Object.assign(document.createElement('script'), { src });
+            s.onload = resolve;
+            s.onerror = () => reject(new Error(`Nepodařilo se načíst ${src}`));
+            document.head.append(s);
+        });
+    css('vendor/leaflet/leaflet.css');
+    css(`booking.css?${vBookingCss}`);
+    bookingLoad = js('vendor/leaflet/leaflet.js')
+        .then(() => js(`booking.js?${vBookingJs}`))
+        .catch((e) => {
+            bookingLoad = null;
+            throw e;
+        });
+    return bookingLoad;
+}
+
+views.booking = async (root) => {
+    await loadBooking();
+    return window.RRBooking.mount(root);
+};
+views.booking.full = true;
+views.booking.onRoute = () => window.RRBooking?.onRoute();
+
+views.emaily = async (root) => {
+    await loadBooking();
+    return window.RRBooking.mountEmails(root);
+};
+
 /* ------------------------------------------------------------ router + boot */
 
 async function render() {
     if (!state.user) return;
-    const name = location.hash.replace(/^#\/?/, '') || 'prehled';
+    const name = location.hash.replace(/^#\/?/, '').split('/')[0] || 'prehled';
     const view = views[name] ? name : 'prehled';
+    // Pohled s vlastním routováním (booking: #/booking/club/…) se při změně hashe nepřekresluje celý.
+    if (view === state.view && views[view].onRoute) return views[view].onRoute();
+    if (state.cleanup) {
+        try {
+            state.cleanup();
+        } catch {
+            /* úklid předchozího pohledu nesmí zastavit nový */
+        }
+        state.cleanup = null;
+    }
+    state.view = view;
     $$('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.view === view));
     const root = $('#view');
     root.onclick = null;
-    if (!root.children.length) root.innerHTML = '<p class="loading">Načítám…</p>';
+    root.classList.toggle('content-full', !!views[view].full);
+    if (!root.children.length || views[view].full) root.innerHTML = '<p class="loading">Načítám…</p>';
     try {
-        await views[view](root);
+        const cleanup = await views[view](root);
+        if (typeof cleanup === 'function') state.cleanup = cleanup;
     } catch (e) {
         root.innerHTML = `<p class="loading">Nepodařilo se načíst: ${esc(e.message)}</p>`;
     }
@@ -666,6 +722,15 @@ async function render() {
 
 function showLogin() {
     state.user = null;
+    if (state.cleanup) {
+        try {
+            state.cleanup();
+        } catch {
+            /* nic */
+        }
+        state.cleanup = null;
+    }
+    state.view = null;
     invalidate();
     modal.close(true);
     $('#app').hidden = true;

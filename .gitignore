@@ -16,3 +16,6 @@ db/
 *.md
 # kromě textů písní pro demo (načítá je demo/api.php)
 !demo/data/**/*.md
+# booking: scrapery se spouští lokálně; stažená data (kontakty klubů) nikdy do gitu ani na FTP
+admin/booking/data/
+admin/booking/node_modules/

@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/lib.php';
 
 security_headers();
-header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
 
 $v = fn(string $f) => substr(md5_file(__DIR__ . "/$f") ?: '', 0, 8);
 ?>
@@ -21,7 +21,7 @@ $v = fn(string $f) => substr(md5_file(__DIR__ . "/$f") ?: '', 0, 8);
     <link rel="stylesheet" href="admin.css?<?= $v('admin.css') ?>">
     <script src="admin.js?<?= $v('admin.js') ?>" defer></script>
 </head>
-<body>
+<body data-v-booking-js="<?= $v('booking.js') ?>" data-v-booking-css="<?= $v('booking.css') ?>">
     <!-- Přihlášení -->
     <main id="login" class="login" hidden>
         <form class="login-card" id="login-form" autocomplete="on">
@@ -50,6 +50,8 @@ $v = fn(string $f) => substr(md5_file(__DIR__ . "/$f") ?: '', 0, 8);
                 <a href="#/prehled" data-view="prehled">Přehled</a>
                 <a href="#/koncerty" data-view="koncerty">Koncerty</a>
                 <a href="#/kluby" data-view="kluby">Kluby</a>
+                <a href="#/booking" data-view="booking">Booking</a>
+                <a href="#/emaily" data-view="emaily">E-maily</a>
                 <a href="#/uzivatele" data-view="uzivatele">Uživatelé</a>
             </nav>
             <div class="who">

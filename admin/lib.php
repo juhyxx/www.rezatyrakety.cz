@@ -49,8 +49,19 @@ function q(string $sql, array $params = []): ?mysqli_result
         $stmt->bind_param($types, ...$params);
     }
     $stmt->execute();
+    affected_rows($stmt->affected_rows);
     $res = $stmt->get_result();
     return $res === false ? null : $res;
+}
+
+/** Počet řádků změněných posledním q() (mysqli::$affected_rows u prepared statementů nefunguje). */
+function affected_rows(?int $set = null): int
+{
+    static $n = 0;
+    if ($set !== null) {
+        $n = $set;
+    }
+    return $n;
 }
 
 function rows(string $sql, array $params = []): array

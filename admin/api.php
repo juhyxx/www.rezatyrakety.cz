@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib.php';
+require_once __DIR__ . '/lib-booking.php';
 
 security_headers();
 header('Content-Type: application/json; charset=utf-8');
@@ -222,6 +223,13 @@ function a_club_delete(): array
         throw new HttpError(409, "Klub nelze smazat, má $n koncertů. Označte ho jako neaktivní.");
     }
     q('DELETE FROM clubs WHERE id = ?', [$id]);
+    try {
+        q('DELETE FROM booking_club_links WHERE club_id = ?', [$id]);
+    } catch (mysqli_sql_exception $e) {
+        if ($e->getCode() !== 1146) { // tabulky bookingu ještě nejsou (migrace 011)
+            throw $e;
+        }
+    }
     return ['ok' => true];
 }
 
@@ -282,9 +290,12 @@ function a_password(): array
 // ---------------------------------------------------------------- routing
 
 const ROUTES = [
-    'GET' => ['me', 'dashboard', 'concerts', 'clubs', 'users'],
+    'GET' => ['me', 'dashboard', 'concerts', 'clubs', 'users', 'booking_data', 'booking_outreach'],
     'POST' => ['login', 'logout', 'concert_save', 'concert_delete', 'club_save', 'club_active', 'club_delete',
-        'user_create', 'user_delete', 'password'],
+        'user_create', 'user_delete', 'password',
+        'booking_status', 'booking_log_add', 'booking_log_delete', 'booking_mail_set', 'booking_link', 'booking_link_many', 'booking_no_match', 'booking_email_set', 'booking_rekey',
+        'booking_template_save', 'booking_token_new',
+        'push_begin', 'push_places', 'push_commit', 'push_outreach'],
 ];
 
 try {
@@ -295,6 +306,16 @@ try {
     }
 
     ensure_schema();
+
+    if (str_starts_with($action, 'push_')) {
+        // lokální `npm run push`: bez session a CSRF, ověřuje se tokenem
+        if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) {
+            throw new HttpError(415, 'Očekáván JSON.');
+        }
+        booking_require_token();
+        out(('a_' . $action)());
+    }
+
     start_session();
 
     if ($method === 'POST') {
@@ -310,6 +331,12 @@ try {
     out(('a_' . $action)());
 } catch (HttpError $e) {
     out(['error' => $e->getMessage()], $e->status);
+} catch (mysqli_sql_exception $e) {
+    if ($e->getCode() === 1146 && str_contains($e->getMessage(), 'booking_')) {
+        out(['error' => 'Chybí tabulky bookingu. Spusťte migraci db/migrations/011_booking.sql.'], 503);
+    }
+    error_log('[rr-admin] ' . $e);
+    out(['error' => Settings::DEBUG ? $e->getMessage() : 'Chyba serveru.'], 500);
 } catch (Throwable $e) {
     error_log('[rr-admin] ' . $e);
     out(['error' => Settings::DEBUG ? $e->getMessage() : 'Chyba serveru.'], 500);

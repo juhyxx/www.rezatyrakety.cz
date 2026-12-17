@@ -52,4 +52,10 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftp       
           dangerous-clean-slate: false 
-          security: loose 
+          security: loose
+          # výchozí výjimky akce + lokální scrapery (admin/booking/ se na web nenahrává)
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            admin/booking/** 

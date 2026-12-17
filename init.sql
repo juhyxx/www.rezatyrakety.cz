@@ -152,3 +152,87 @@ UNLOCK TABLES;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
 -- Dump completed
+
+-- 011_booking: tabulky bookingu (prázdné; data nahrává booking/ přes `npm run push`)
+CREATE TABLE `booking_imports` (
+    `id` int(11) NOT NULL AUTO_INCREMENT,
+    `started_at` datetime NOT NULL,
+    `finished_at` datetime DEFAULT NULL,
+    `status` varchar(16) COLLATE utf8_czech_ci NOT NULL DEFAULT 'running',
+    `places` int(11) NOT NULL DEFAULT 0,
+    `meta` mediumtext COLLATE utf8_czech_ci NOT NULL,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
+
+CREATE TABLE `booking_places` (
+    `place_key` varchar(191) COLLATE utf8_czech_ci NOT NULL,
+    `kind` varchar(10) COLLATE utf8_czech_ci NOT NULL,
+    `name` varchar(255) COLLATE utf8_czech_ci NOT NULL,
+    `city` varchar(255) COLLATE utf8_czech_ci NOT NULL DEFAULT '',
+    `region` varchar(64) COLLATE utf8_czech_ci NOT NULL DEFAULT '',
+    `lat` decimal(9,6) DEFAULT NULL,
+    `lng` decimal(9,6) DEFAULT NULL,
+    `data` mediumtext COLLATE utf8_czech_ci NOT NULL,
+    `import_id` int(11) NOT NULL,
+    PRIMARY KEY (`place_key`),
+    KEY `kind` (`kind`),
+    KEY `import_id` (`import_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
+
+CREATE TABLE `booking_outreach` (
+    `place_key` varchar(191) COLLATE utf8_czech_ci NOT NULL,
+    `status` varchar(16) COLLATE utf8_czech_ci NOT NULL DEFAULT 'todo',
+    `name` varchar(255) COLLATE utf8_czech_ci NOT NULL DEFAULT '',
+    `city` varchar(255) COLLATE utf8_czech_ci NOT NULL DEFAULT '',
+    `start` date DEFAULT NULL,
+    `mail_to` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL,
+    `mail_skip` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL,
+    `mail_kde` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL,
+    `found` mediumtext COLLATE utf8_czech_ci,
+    `updated_at` datetime NOT NULL,
+    `updated_by` varchar(64) COLLATE utf8_czech_ci DEFAULT NULL,
+    PRIMARY KEY (`place_key`),
+    KEY `status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
+
+CREATE TABLE `booking_contacts` (
+    `id` varchar(32) COLLATE utf8_czech_ci NOT NULL,
+    `place_key` varchar(191) COLLATE utf8_czech_ci NOT NULL,
+    `d` date NOT NULL,
+    `how` varchar(16) COLLATE utf8_czech_ci NOT NULL,
+    `who` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL,
+    `note` text COLLATE utf8_czech_ci,
+    `created_at` datetime NOT NULL,
+    `created_by` varchar(64) COLLATE utf8_czech_ci DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    KEY `place_key` (`place_key`, `d`),
+    CONSTRAINT `booking_contacts_outreach` FOREIGN KEY (`place_key`)
+        REFERENCES `booking_outreach` (`place_key`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
+
+CREATE TABLE `booking_club_links` (
+    `place_key` varchar(191) COLLATE utf8_czech_ci NOT NULL,
+    `club_id` int(11) NOT NULL,
+    `created_at` datetime NOT NULL,
+    `created_by` varchar(64) COLLATE utf8_czech_ci DEFAULT NULL,
+    PRIMARY KEY (`place_key`),
+    KEY `club_id` (`club_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
+
+CREATE TABLE `booking_emails` (
+    `place_key` varchar(191) COLLATE utf8_czech_ci NOT NULL,
+    `email` varchar(255) COLLATE utf8_czech_ci NOT NULL,
+    `updated_at` datetime NOT NULL,
+    `updated_by` varchar(64) COLLATE utf8_czech_ci DEFAULT NULL,
+    PRIMARY KEY (`place_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
+
+CREATE TABLE `booking_settings` (
+    `name` varchar(64) COLLATE utf8_czech_ci NOT NULL,
+    `value` mediumtext COLLATE utf8_czech_ci NOT NULL,
+    `updated_at` datetime NOT NULL,
+    `updated_by` varchar(64) COLLATE utf8_czech_ci DEFAULT NULL,
+    PRIMARY KEY (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
+
+INSERT INTO `schema_migrations` VALUES ('011_booking','2026-12-17 20:00:00');

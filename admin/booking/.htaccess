@@ -1,0 +1,2 @@
+# Scrapery běží jen lokálně (npm run …); na webu se nic z této složky nesmí otevřít.
+Require all denied

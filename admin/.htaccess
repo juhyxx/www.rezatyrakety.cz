@@ -2,6 +2,6 @@ DirectoryIndex index.php
 Options -Indexes
 
 # Do prohlížeče smí jen stránka, API a statické soubory.
-<FilesMatch "^(lib\.php|schema\.sql|AGENTS\.md|\.env.*)$">
+<FilesMatch "^(lib\.php|lib-booking\.php|schema\.sql|AGENTS\.md|\.env.*)$">
     Require all denied
 </FilesMatch>
