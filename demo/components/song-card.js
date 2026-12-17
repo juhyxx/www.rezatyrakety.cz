@@ -3,10 +3,11 @@ import { createFileList } from './helpers.js';
 const CARD_TEMPLATE = document.getElementById('song-card-template');
 
 const STATUS_STYLES = {
-    new: { label: 'NOVINKA', classes: 'bg-emerald-600 text-white' },
-    progress: { label: 'ROZPRACOVÁNO', classes: 'bg-amber-400 text-slate-900' },
-    ready: { label: 'PŘIPRAVENO', classes: 'bg-sky-500/30 text-white' },
-    archive: { label: 'ARCHIV', classes: 'bg-slate-700 text-white' },
+    // barvy podle grafického manuálu: rez, černá, krémová
+    new: { label: 'NOVINKA', classes: 'bg-brand text-white' },
+    progress: { label: 'ROZPRACOVÁNO', classes: 'border border-brand text-brand dark:border-amber-400 dark:text-amber-400' },
+    ready: { label: 'PŘIPRAVENO', classes: 'bg-slate-950 text-slate-200 dark:bg-slate-200 dark:text-slate-950' },
+    archive: { label: 'ARCHIV', classes: 'bg-slate-500 text-white' },
 };
 
 class SongCard extends HTMLElement {
@@ -147,12 +148,6 @@ class SongCard extends HTMLElement {
         this.fileList = fileList;
         this.toggleButton = toggleButton;
         this.toggleIcon = toggleIcon;
-        // Apply appropriate background color for dark/light mode
-        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-            article.style.backgroundColor = '#1e293b'; // Tailwind slate-800
-        } else {
-            article.style.backgroundColor = '';
-        }
         this.updateCollapsedState(true);
         this.appendChild(clone);
     }
@@ -165,7 +160,7 @@ class SongCard extends HTMLElement {
                 return;
             }
             const badge = document.createElement('span');
-            badge.className = `px-2 py-0.5 rounded text-[0.55rem] tracking-[0.2em] ${meta.classes}`;
+            badge.className = `px-2 py-0.5 rounded text-[0.55rem] tracking-[0.08em] ${meta.classes}`;
             badge.textContent = meta.label;
             container.appendChild(badge);
         });
@@ -174,10 +169,10 @@ class SongCard extends HTMLElement {
         if (lyricsState === 'progress' || lyricsState === 'ready') {
             const badge = document.createElement('span');
             badge.className =
-                'ml-2 px-2 py-0.5 rounded text-[0.55rem] tracking-[0.2em]  font-semibold ' +
+                'ml-2 px-2 py-0.5 rounded text-[0.55rem] tracking-[0.08em]  font-semibold ' +
                 (lyricsState === 'progress'
-                    ? 'border-yellow-400 text-yellow-700'
-                    : 'border-green-500 text-green-700');
+                    ? 'text-brand dark:text-amber-400'
+                    : 'text-slate-600 dark:text-slate-400');
             badge.textContent = lyricsState === 'progress' ? 'TEXT: ROZPRACOVÁNO' : 'TEXT: NAUČENO';
             container.appendChild(badge);
         }

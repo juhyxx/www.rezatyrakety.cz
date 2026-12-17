@@ -22,10 +22,10 @@ const TEMPLATE = `
 <div class="gpv flex h-full w-full flex-col bg-slate-200 text-slate-900 dark:bg-black dark:text-slate-100">
     <header class="gpv-header flex items-center gap-2 border-b border-slate-300 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
         <div class="min-w-0 flex-1">
-            <p class="truncate text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-amber-700/70 dark:text-amber-400/70"><i class="fa fa-music"></i> Player</p>
-            <h1 data-title class="truncate text-lg font-semibold uppercase tracking-[0.15em] text-amber-800 dark:text-amber-400"></h1>
+            <p class="truncate text-[0.6rem] font-semibold uppercase tracking-[0.1em] text-amber-700/70 dark:text-amber-400/70"><i class="fa fa-music"></i> Player</p>
+            <h1 data-title class="truncate text-lg font-display font-normal text-amber-800 dark:text-amber-400"></h1>
             <label data-song-picker class="gpv-song-picker text-amber-800 dark:text-amber-400" hidden>
-                <select data-song class="truncate text-lg font-semibold uppercase tracking-[0.15em]" aria-label="Skladba"></select>
+                <select data-song class="truncate text-lg font-semibold uppercase tracking-[0.08em]" aria-label="Skladba"></select>
                 <i class="fa fa-caret-down" aria-hidden="true"></i>
             </label>
         </div>
@@ -99,7 +99,7 @@ const TEMPLATE = `
         <div data-viewport class="gpv-viewport"><div data-score class="gpv-paper"></div></div>
         <aside data-tracks class="gpv-tracks bg-white dark:bg-slate-900">
             <div class="flex items-center justify-between px-3 pt-3">
-                <h2 class="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400">Stopy</h2>
+                <h2 class="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">Stopy</h2>
                 <button type="button" data-reset class="text-xs font-semibold text-amber-800 hover:underline dark:text-amber-400" title="Zrušit ztlumení a sóla">Obnovit</button>
             </div>
             <p class="border-b border-slate-200 px-3 pb-2 pt-1 text-[0.7rem] text-slate-500 dark:border-slate-800 dark:text-slate-400">

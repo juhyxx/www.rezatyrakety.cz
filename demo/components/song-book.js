@@ -48,7 +48,7 @@ class SongBook extends HTMLElement {
     setState(message) {
         this.innerHTML = '';
         const paragraph = document.createElement('p');
-        paragraph.className = 'text-center text-white/80 text-xs tracking-[0.3em] uppercase py-12';
+        paragraph.className = 'text-center text-white/80 text-xs tracking-[0.1em] uppercase py-12';
         paragraph.textContent = message;
         this.appendChild(paragraph);
     }
@@ -69,7 +69,7 @@ class SongBook extends HTMLElement {
 
                 // Add archive title
                 const archiveTitle = document.createElement('div');
-                archiveTitle.className = 'w-full text-center text-xs uppercase tracking-[0.3em] text-slate-400 mb-2';
+                archiveTitle.className = 'w-full text-center text-xs uppercase tracking-[0.1em] text-slate-400 mb-2';
                 archiveTitle.textContent = 'Archiv';
                 fragment.appendChild(archiveTitle);
             }

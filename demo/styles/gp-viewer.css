@@ -1,39 +1,40 @@
 /* Guitar Pro viewer (components/gp-viewer.js): layout and alphaTab-specific styles. */
+/* barvy podle grafického manuálu (krémová, černá, rez); nástroje v tlumených zemitých odstínech */
 gp-viewer {
-    --gpv-accent: #9b1915;
-    --gpv-accent-soft: rgba(155, 25, 21, 0.1);
-    --gpv-text: #0f172a;
-    --gpv-sunken: #f1f5f9;
-    --gpv-line: #cbd5e1;
-    --gpv-muted: #64748b;
-    --gpv-control-bg: #ffffff;
-    --gpv-mute: #c2410c;
-    --gpv-solo: #a16207;
-    --gpv-guitar: #c2410c;
-    --gpv-bass: #1d4ed8;
-    --gpv-drums: #6d28d9;
-    --gpv-keys: #0e7490;
-    --gpv-vocals: #be185d;
-    --gpv-other: #475569;
+    --gpv-accent: #943616;
+    --gpv-accent-soft: rgba(148, 54, 22, 0.12);
+    --gpv-text: #0A0807;
+    --gpv-sunken: #DCCDBB;
+    --gpv-line: #A39482;
+    --gpv-muted: #5A5047;
+    --gpv-control-bg: #F3ECE3;
+    --gpv-mute: #943616;
+    --gpv-solo: #8A5A1E;
+    --gpv-guitar: #943616;
+    --gpv-bass: #2F4F63;
+    --gpv-drums: #5E3F63;
+    --gpv-keys: #3D5E48;
+    --gpv-vocals: #8A5A1E;
+    --gpv-other: #5A5047;
 }
 
 @media (prefers-color-scheme: dark) {
     gp-viewer {
-        --gpv-accent: #fbbf24;
-        --gpv-accent-soft: rgba(251, 191, 36, 0.14);
-        --gpv-text: #f1f5f9;
-        --gpv-sunken: #020617;
-        --gpv-line: #334155;
-        --gpv-muted: #94a3b8;
-        --gpv-control-bg: #0f172a;
-        --gpv-mute: #fb923c;
-        --gpv-solo: #facc15;
-        --gpv-guitar: #fb923c;
-        --gpv-bass: #60a5fa;
-        --gpv-drums: #a78bfa;
-        --gpv-keys: #22d3ee;
-        --gpv-vocals: #f472b6;
-        --gpv-other: #94a3b8;
+        --gpv-accent: #C7663F;
+        --gpv-accent-soft: rgba(199, 102, 63, 0.16);
+        --gpv-text: #DCCDBB;
+        --gpv-sunken: #0A0807;
+        --gpv-line: #3D3631;
+        --gpv-muted: #A39482;
+        --gpv-control-bg: #171310;
+        --gpv-mute: #C7663F;
+        --gpv-solo: #D9A45B;
+        --gpv-guitar: #C7663F;
+        --gpv-bass: #7FA6BD;
+        --gpv-drums: #B48FBA;
+        --gpv-keys: #8DB59A;
+        --gpv-vocals: #D9A45B;
+        --gpv-other: #A39482;
     }
 }
 
@@ -55,8 +56,8 @@ gp-viewer button:disabled { opacity: 0.4; cursor: default; }
     width: min(19rem, calc(100vw - 1.5rem));
     padding: 0.9rem;
     border: 1px solid var(--gpv-line);
-    border-radius: 0.85rem;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+    border-radius: 3px;
+    box-shadow: 6px 6px 0 rgba(10, 8, 7, 0.9);
 }
 .gpv-field { display: grid; gap: 0.4rem; }
 .gpv-field-label { font-size: 0.6rem; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gpv-muted); }
@@ -66,14 +67,14 @@ gp-viewer button:disabled { opacity: 0.4; cursor: default; }
     grid-auto-flow: column;
     gap: 2px;
     padding: 2px;
-    border-radius: 0.6rem;
+    border-radius: 3px;
     background: var(--gpv-sunken);
 }
 .gpv-seg-grid { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
 .gpv-seg button {
     min-height: 2.1rem;
     padding: 0.25rem 0.5rem;
-    border-radius: 0.5rem;
+    border-radius: 3px;
     font-size: 0.78rem;
     font-weight: 600;
     color: var(--gpv-muted);
@@ -83,7 +84,7 @@ gp-viewer button:disabled { opacity: 0.4; cursor: default; }
 .gpv-seg button[aria-pressed="true"] {
     background: var(--gpv-control-bg);
     color: var(--gpv-accent);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    box-shadow: 2px 2px 0 rgba(10, 8, 7, 0.9);
 }
 .gpv-seg small { margin-left: 0.2rem; font-weight: 400; opacity: 0.7; }
 .gpv-stepper { display: flex; align-items: center; gap: 0.5rem; }
@@ -118,7 +119,7 @@ gp-viewer button:disabled { opacity: 0.4; cursor: default; }
     height: 2.25rem;
     flex: none;
     border: 1px solid var(--gpv-line);
-    border-radius: 0.5rem;
+    border-radius: 3px;
     background: var(--gpv-control-bg);
     color: var(--gpv-accent);
     transition: background 0.15s;
@@ -135,11 +136,11 @@ gp-viewer button:disabled { opacity: 0.4; cursor: default; }
     flex: none;
     border-radius: 999px;
     background: var(--gpv-accent);
-    color: #fff;
+    color: #F3ECE3;
     font-size: 1.1rem;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    box-shadow: 3px 3px 0 #0A0807;
 }
-@media (prefers-color-scheme: dark) { .gpv-play { color: #111827; } }
+@media (prefers-color-scheme: dark) { .gpv-play { color: #0A0807; } }
 
 .gpv-toggle {
     display: inline-flex;
@@ -148,7 +149,7 @@ gp-viewer button:disabled { opacity: 0.4; cursor: default; }
     height: 2.25rem;
     padding: 0 0.7rem;
     border: 1px solid var(--gpv-line);
-    border-radius: 0.5rem;
+    border-radius: 3px;
     background: var(--gpv-control-bg);
     font-size: 0.75rem;
     font-weight: 600;
@@ -170,7 +171,7 @@ gp-viewer button:disabled { opacity: 0.4; cursor: default; }
     height: 2.4rem;
     padding: 0 0.4rem;
     border: 1px solid var(--gpv-line);
-    border-radius: 0.5rem;
+    border-radius: 3px;
     background: var(--gpv-control-bg);
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
@@ -195,15 +196,15 @@ gp-viewer button:disabled { opacity: 0.4; cursor: default; }
 }
 .gpv-paper {
     min-height: 100%;
-    border-radius: 0.75rem;
-    background: #fff;
-    color: #111;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 6px 18px rgba(0, 0, 0, 0.12);
+    border-radius: 3px;
+    background: #FBF7F1;
+    color: #0A0807;
+    box-shadow: 6px 6px 0 rgba(10, 8, 7, 0.9);
 }
-.gpv-paper .at-cursor-bar { background: rgba(155, 25, 21, 0.08); }
-.gpv-paper .at-cursor-beat { background: rgba(155, 25, 21, 0.85); width: 3px; }
-.gpv-paper .at-selection div { background: rgba(155, 25, 21, 0.16); }
-.gpv-paper .at-highlight * { fill: #9b1915; stroke: #9b1915; }
+.gpv-paper .at-cursor-bar { background: rgba(148, 54, 22, 0.08); }
+.gpv-paper .at-cursor-beat { background: rgba(148, 54, 22, 0.85); width: 3px; }
+.gpv-paper .at-selection div { background: rgba(148, 54, 22, 0.16); }
+.gpv-paper .at-highlight * { fill: #943616; stroke: #943616; }
 
 .gpv-tracks {
     width: 18rem;
@@ -226,9 +227,9 @@ gp-viewer button:disabled { opacity: 0.4; cursor: default; }
 .gpv-status-card {
     max-width: 24rem;
     padding: 1.25rem 1.5rem;
-    border-radius: 0.75rem;
+    border-radius: 3px;
     text-align: center;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    box-shadow: 6px 6px 0 rgba(10, 8, 7, 0.9);
 }
 .gpv-status.gpv-error [data-status-title] { color: var(--gpv-mute); }
 .gpv-spinner {
@@ -278,7 +279,7 @@ gp-viewer button:disabled { opacity: 0.4; cursor: default; }
     gap: 0.25rem 0.5rem;
     padding: 0.5rem;
     border: 1px solid transparent;
-    border-radius: 0.6rem;
+    border-radius: 3px;
 }
 .gpv-track + .gpv-track { margin-top: 0.15rem; }
 .gpv-track.gpv-shown { border-color: var(--gpv-line); background: var(--gpv-accent-soft); }
@@ -342,7 +343,7 @@ gp-viewer button:disabled { opacity: 0.4; cursor: default; }
         width: min(86vw, 20rem);
         transform: translateX(105%);
         transition: transform 0.2s ease;
-        box-shadow: -8px 0 24px rgba(0, 0, 0, 0.25);
+        box-shadow: -6px 0 0 rgba(10, 8, 7, 0.9);
     }
     gp-viewer.gpv-tracks-open .gpv-tracks { transform: none; }
     gp-viewer.gpv-tracks-open .gpv-scrim {
@@ -350,7 +351,7 @@ gp-viewer button:disabled { opacity: 0.4; cursor: default; }
         position: absolute;
         inset: 0;
         z-index: 10;
-        background: rgba(0, 0, 0, 0.35);
+        background: rgba(10, 8, 7, 0.45);
     }
 }
 

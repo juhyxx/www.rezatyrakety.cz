@@ -2,9 +2,9 @@
 .lyrics-content {
     font-size: 1.0rem;
     line-height: 1.7;
-    border-radius: 0.5rem;
+    border-radius: 3px;
     margin: 0.5rem 0;
-    color: #000000;
+    color: #0A0807;
     background: transparent;
 
 }
@@ -16,7 +16,7 @@
 .lyrics-content p {
     margin: 0.45em 0;
     border-bottom: none;
-    border-bottom: 1px dotted #d4a574;
+    border-bottom: 1px dotted #C2B19C;
     padding-bottom: 0.12em;
 }
 
@@ -27,26 +27,26 @@
 }
 
 .lyrics-content li::marker {
-    color: #9b1915;
+    color: #943616;
     font-weight: 600;
 }
 
 .lyrics-content blockquote {
-    border-left: 1px solid rgba(155, 25, 21, 0.45);
+    border-left: 1px solid rgba(148, 54, 22, 0.45);
     padding-left: 0.75rem;
-    color: #333333;
+    color: #3D3631;
     margin: 0.75rem 0;
-    background: rgba(155, 25, 21, 0.08);
-    border-radius: 0.25rem;
+    background: rgba(148, 54, 22, 0.08);
+    border-radius: 2px;
 }
 
 .lyrics-content strong {
-    color: #000000;
+    color: #0A0807;
     font-weight: 700;
 }
 
 .lyrics-content em {
-    color: #333333;
+    color: #3D3631;
     font-style: italic;
 }
 
@@ -67,8 +67,9 @@
     content: counter(verse) "";
     position: absolute;
     right: 0em;
-    color: #9b1915;
-    font-weight: 600;
+    color: #943616;
+    font-family: "Special Elite", "Courier New", monospace;
+    font-weight: 400;
     font-size: 6rem;
     opacity: 0.1;
     top: 0;
@@ -76,34 +77,34 @@
 
 @media (prefers-color-scheme: dark) {
     .lyrics-content {
-        color: #e5e7eb;
+        color: #DCCDBB;
         background: transparent;
     }
 
     .lyrics-content p {
-        border-bottom-color: #f59e0b;
+        border-bottom-color: #C7663F;
     }
 
     .lyrics-content li::marker {
-        color: #f59e0b;
+        color: #C7663F;
     }
 
     .lyrics-content blockquote {
-        border-left-color: #f59e0b;
-        background: rgba(251, 191, 36, 0.1);
-        color: #e5e7eb;
+        border-left-color: #C7663F;
+        background: rgba(199, 102, 63, 0.1);
+        color: #DCCDBB;
     }
 
     .lyrics-content strong {
-        color: #fbbf24;
+        color: #F3ECE3;
     }
 
     .lyrics-content em {
-        color: #e5e7eb;
+        color: #DCCDBB;
     }
 
     .lyrics-content ol>li::before {
-        color: #f59e0b;
+        color: #C7663F;
     }
 }
 
@@ -111,7 +112,7 @@
 .lyrics-progress-item {
     border-bottom: none;
     padding: 1.25rem;
-    border-radius: 0.5rem;
+    border-radius: 3px;
     background: transparent;
     margin-bottom: 5rem;
 }
@@ -121,10 +122,11 @@
 }
 
 .lyrics-progress-item-title {
-    font-size: 1.1rem;
-    font-weight: 600;
+    font-family: "Special Elite", "Courier New", monospace;
+    font-size: 1.3rem;
+    font-weight: 400;
     margin-bottom: 0.75rem;
-    color: #000000;
+    color: #0A0807;
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -136,9 +138,9 @@
     justify-content: center;
     width: 3rem;
     height: 3rem;
-    border-radius: 0.375rem;
-    background-color: #9b1915;
-    color: white;
+    border-radius: 3px;
+    background-color: #943616;
+    color: #F3ECE3;
     border: none;
     cursor: pointer;
     font-size: 2rem;
@@ -146,27 +148,27 @@
 }
 
 .lyrics-progress-item-play-btn:hover {
-    background-color: #7d1510;
+    background-color: #7A2C12;
 }
 
 @media (prefers-color-scheme: dark) {
     .lyrics-progress-item {
-        border-bottom-color: rgba(251, 191, 36, 0.2);
-        background: rgba(30, 41, 59, 0.5);
-        border-radius: 0.5rem;
+        border-bottom-color: rgba(199, 102, 63, 0.2);
+        background: rgba(23, 19, 16, 0.7);
+        border-radius: 3px;
     }
 
     .lyrics-progress-item-title {
-        color: #fbbf24;
+        color: #DCCDBB;
     }
 
     .lyrics-progress-item-play-btn {
-        background-color: #f59e0b;
-        color: #1a1400;
+        background-color: #C7663F;
+        color: #0A0807;
     }
 
     .lyrics-progress-item-play-btn:hover {
-        background-color: #fbbf24;
+        background-color: #CF8A6B;
     }
 }
 
@@ -210,36 +212,36 @@
 /* Print styles for lyrics viewer */
 @media print {
     .lyrics-content {
-        color: #000000;
+        color: #0A0807;
         background: transparent;
         margin: 0;
         font-size: 1rem;
     }
 
     .lyrics-content p {
-        border-bottom-color: #d4a574;
-        color: #000000;
+        border-bottom-color: #C2B19C;
+        color: #0A0807;
     }
 
     .lyrics-content li::marker {
-        color: #9b1915;
+        color: #943616;
     }
 
     .lyrics-content blockquote {
-        border-left-color: rgba(155, 25, 21, 0.45);
-        background: rgba(155, 25, 21, 0.08);
-        color: #333333;
+        border-left-color: rgba(148, 54, 22, 0.45);
+        background: rgba(148, 54, 22, 0.08);
+        color: #3D3631;
     }
 
     .lyrics-content strong {
-        color: #000000;
+        color: #0A0807;
     }
 
     .lyrics-content em {
-        color: #333333;
+        color: #3D3631;
     }
 
     .lyrics-content ol>li::before {
-        color: #9b1915;
+        color: #943616;
     }
 }

@@ -7,14 +7,14 @@ const TEMPLATE = `
         <button type="button" data-close class="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-amber-700/30 dark:border-amber-500/30 text-amber-800 dark:text-amber-400 transition hover:bg-amber-700 hover:text-white dark:hover:bg-amber-700/20 dark:hover:text-amber-300" aria-label="Zavřít texty">
             <i class="fa fa-times"></i>
         </button>
-        <div class="mb-4 flex flex-wrap items-center gap-3 pr-12">
-            <p class="text-xs font-semibold uppercase tracking-[0.3em] text-amber-700 dark:text-amber-400">Rozpracované texty</p>
-            <label class="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400">
+        <div class="mb-2 flex flex-wrap items-center gap-3 px-4 pt-5 pr-16 md:px-7">
+            <p class="text-xs font-semibold uppercase tracking-[0.1em] text-amber-700 dark:text-amber-400">Rozpracované texty</p>
+            <label class="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">
                 <input type="checkbox" data-include-all-lyrics class="h-4 w-4 rounded border-amber-700 dark:border-amber-500 text-amber-700 dark:text-amber-500 focus:ring-amber-600 dark:focus:ring-amber-500" />
                 <span>Všechny texty</span>
             </label>
         </div>
-        <h2 class="text-2xl font-semibold uppercase tracking-[0.2em] mb-6 text-amber-800 dark:text-amber-400 hidden">Rozpracované texty</h2>
+        <h2 class="text-2xl font-display font-normal mb-6 text-amber-800 dark:text-amber-400 hidden">Rozpracované texty</h2>
         <ul data-list class="flex-1 overflow-y-auto pr-2"></ul>
         <p data-empty class="text-center py-8 text-slate-500 dark:text-slate-400">Žádné rozpracované texty.</p>
     </article>

@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Song library and lyrics viewer for Rezaté Rakety band" />
-    <meta name="theme-color" content="#9b1915" />
+    <meta name="theme-color" content="#0A0807" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -16,61 +16,94 @@
     <title>Rezaté Rakety · Demo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200;400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Fira+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        window.tailwind = window.tailwind || {};
-        window.tailwind.config = {
+        /*
+         * Vzhled podle grafického manuálu (stejně jako hlavní web):
+         * krémová #DCCDBB, černá #0A0807, rezavá #943616; Special Elite + Fira Sans.
+         * Komponenty používají Tailwind třídy slate/gray/amber/white…, proto se tu
+         * přemapují celé škály: slate/gray = teplá škála krémová → černá,
+         * amber/yellow = rezavá, emerald/sky/green = odstíny rzi a krémové.
+         */
+        const ink = {
+            50: '#F3ECE3', 100: '#EAE0D3', 200: '#DCCDBB', 300: '#C2B19C', 400: '#A39482',
+            500: '#7D7062', 600: '#5A5047', 700: '#3D3631', 800: '#26211D', 900: '#171310', 950: '#0A0807'
+        };
+        const rust = {
+            50: '#F4E9E0', 100: '#EBD3C3', 200: '#DDB099', 300: '#CF8A6B', 400: '#C7663F',
+            500: '#B04A22', 600: '#943616', 700: '#7A2C12', 800: '#61230E', 900: '#4A1A0A', 950: '#2E0F05'
+        };
+        // config až PO načtení CDN skriptu: ten při načtení přepíše window.tailwind
+        tailwind.config = {
             theme: {
                 extend: {
                     colors: {
-                        brand: '#9b1915'
+                        brand: '#943616',
+                        white: '#F3ECE3',
+                        black: '#0A0807',
+                        slate: ink, gray: ink, zinc: ink, neutral: ink, stone: ink,
+                        amber: rust, yellow: rust, orange: rust, red: rust,
+                        emerald: rust, green: rust, sky: ink, blue: ink
                     },
                     fontFamily: {
-                        display: ['Oswald', 'sans-serif']
+                        sans: ['"Fira Sans"', 'system-ui', 'sans-serif'],
+                        display: ['"Special Elite"', '"Courier New"', 'monospace']
+                    },
+                    // hrany jako na webu: skoro ostré
+                    borderRadius: {
+                        DEFAULT: '2px', sm: '1px', md: '2px', lg: '3px', xl: '3px', '2xl': '4px', '3xl': '4px'
+                    },
+                    // tvrdý offsetový stín místo rozmazaného
+                    boxShadow: {
+                        sm: '2px 2px 0 rgba(10, 8, 7, 0.9)',
+                        DEFAULT: '3px 3px 0 rgba(10, 8, 7, 0.9)',
+                        md: '3px 3px 0 rgba(10, 8, 7, 0.9)',
+                        lg: '4px 4px 0 rgba(10, 8, 7, 0.9)',
+                        xl: '6px 6px 0 rgba(10, 8, 7, 0.9)',
+                        '2xl': '8px 8px 0 rgba(10, 8, 7, 0.9)',
+                        inner: 'none'
                     }
                 }
             }
         };
     </script>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="./app.css">
 </head>
 
-<body class="min-h-screen bg-gray-400 dark:bg-black font-display text-slate-900 antialiased">
+<body class="rr-body min-h-screen font-sans text-slate-950 dark:text-slate-200 antialiased">
+    <header class="rr-topbar">
+        <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
+            <a href="/" class="rr-brand" title="Rezatý Rakety – hlavní web">
+                <img src="/logo/logo-male.svg" alt="Rezatý Rakety" width="44" height="44">
+                <span>Demo</span>
+            </a>
+            <nav class="rr-nav" aria-label="Nástroje">
+                <button id="recent-button" type="button" class="rr-nav-btn">
+                    <i class="fa fa-clock-o" aria-hidden="true"></i>
+                    Co je nového
+                </button>
+                <button id="playlist-button" type="button" class="rr-nav-btn">
+                    <i class="fa fa-list-ol" aria-hidden="true"></i>
+                    Playlist
+                </button>
+                <button id="lyrics-progress-button" type="button" class="rr-nav-btn">
+                    <i class="fa fa-align-left" aria-hidden="true"></i>
+                    Texty
+                </button>
+                <button id="player-button" type="button" class="rr-nav-btn">
+                    <i class="fa fa-music" aria-hidden="true"></i>
+                    Player
+                </button>
+            </nav>
+        </div>
+    </header>
     <div class="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 pb-10 pt-6">
-        <header class="rounded-3xl border border-white/15 bg-white/70 dark:bg-slate-950 p-4 text-brand dark:text-slate-100 shadow-xl shadow-black/30 backdrop-blur">
-            <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                <div id="event"
-                    class="flex-1 min-w-[280px] rounded-xl bg-white/95 dark:bg-slate-900 px-4 py-3 text-sm font-semibold uppercase tracking-[0.3em] text-brand dark:text-slate-100 shadow-inner shadow-black/10">
-                    Načítání...
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    <button id="recent-button" type="button"
-                        class="inline-flex items-center gap-3 rounded-full bg-white dark:bg-slate-950 px-5 py-3 text-[0.65rem] font-semibold uppercase tracking-[0.4em] text-brand dark:text-slate-100 shadow-lg shadow-black/20 transition hover:bg-amber-50 hover:shadow-xl dark:hover:bg-slate-800">
-                        <i class="fa fa-clock-o"></i>
-                        Co je nového
-                    </button>
-                    <button id="playlist-button" type="button"
-                        class="inline-flex items-center gap-3 rounded-full bg-white dark:bg-slate-950 px-5 py-3 text-[0.65rem] font-semibold uppercase tracking-[0.4em] text-brand dark:text-slate-100 shadow-lg shadow-black/20 transition hover:bg-amber-50 hover:shadow-xl dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-white/50 disabled:text-brand/40 disabled:shadow-none">
-                        <i class="fa fa-list-ol"></i>
-                        Playlist
-                    </button>
-                    <button id="lyrics-progress-button" type="button"
-                        class="inline-flex items-center gap-3 rounded-full bg-white dark:bg-slate-950 px-5 py-3 text-[0.65rem] font-semibold uppercase tracking-[0.4em] text-brand dark:text-slate-100 shadow-lg shadow-black/20 transition hover:bg-amber-50 hover:shadow-xl dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-white/50 disabled:text-brand/40 disabled:shadow-none">
-                        <i class="fa fa-list-ol"></i>
-                        Texty
-                    </button>
-                    <button id="player-button" type="button"
-                        class="inline-flex items-center gap-3 rounded-full bg-white dark:bg-slate-950 px-5 py-3 text-[0.65rem] font-semibold uppercase tracking-[0.4em] text-brand dark:text-slate-100 shadow-lg shadow-black/20 transition hover:bg-amber-50 hover:shadow-xl dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-white/50 disabled:text-brand/40 disabled:shadow-none">
-                        <i class="fa fa-music"></i>
-                        Player
-                    </button>
-                </div>
-            </div>
-        </header>
+        <div id="event" class="rr-event">Načítání...</div>
         <main class="mt-6 flex-1">
             <song-book id="song-list" data-source="./api.php" aria-live="polite"
-                class="grid gap-2 xl:grid-cols-2"></song-book>
+                class="grid gap-4 xl:grid-cols-2"></song-book>
         </main>
     </div>
 
@@ -81,24 +114,24 @@
     <gp-viewer id="gp-viewer" hidden></gp-viewer>
 
     <template id="song-card-template">
-        <article class="song-card relative flex h-full flex-col rounded-xl border border-slate-500 dark:border-slate-700 bg-white/95 dark:bg-slate-800 shadow-inner shadow-black/20 transition"
+        <article class="song-card relative flex h-full flex-col border-2 border-slate-950 bg-white/40 dark:border-slate-700 dark:bg-slate-900 shadow-lg dark:shadow-none transition"
             data-collapsed="true">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-brand/15 px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <div class="flex flex-col">
-                    <span class="title text-sm font-semibold uppercase tracking-[0.2em] text-amber-900 dark:text-amber-400"></span>
-                    <div class="badge-row mt-1 flex flex-wrap gap-2 text-[0.6rem] font-semibold"></div>
-                    <span class="tempo-reference mt-1 text-[0.65rem] italic text-slate-500 dark:text-slate-400"></span>
+                    <span class="title font-display text-lg leading-tight text-slate-950 dark:text-slate-100"></span>
+                    <div class="badge-row mt-1.5 flex flex-wrap gap-2 text-[0.62rem] font-bold"></div>
+                    <span class="tempo-reference mt-1 text-[0.7rem] italic text-slate-600 dark:text-slate-400"></span>
                 </div>
                 <div class="flex items-center gap-3">
-                    <span class="tempo text-xs px-2 py-0.5 rounded-full bg-slate-900 text-white dark:bg-slate-950"></span>
-                    <span class="duration text-xs text-slate-500"></span>
+                    <span class="tempo font-display text-xs px-2 py-0.5 bg-slate-950 text-slate-200 dark:bg-black"></span>
+                    <span class="duration font-display text-sm text-slate-700 dark:text-slate-400"></span>
                     <button type="button" data-audio-toggle aria-pressed="false"
-                        class="audio-button inline-flex h-9 w-9 items-center justify-center rounded-full border border-brand/30 text-brand transition hover:bg-brand hover:text-white">
+                        class="audio-button rr-icon-btn">
                         <span class="sr-only">Přehrát demo</span>
                         <i class="fa fa-play"></i>
                     </button>
                     <button type="button" data-toggle aria-expanded="false"
-                        class="toggle-button inline-flex h-9 w-9 items-center justify-center rounded-full border border-brand/30 text-brand transition hover:bg-brand hover:text-white">
+                        class="toggle-button rr-icon-btn">
                         <span class="sr-only">Přepnout soubory</span>
                         <i class="fa fa-plus"></i>
                     </button>

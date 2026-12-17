@@ -221,14 +221,13 @@ async function loadCalendarEvent() {
         const when = event.start.dateTime || event.start.date;
         const start = new Date(when);
         const friendlyDate = start.toLocaleString('cs-CZ', { dateStyle: 'full', timeStyle: 'short' });
+        const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
         eventEl.innerHTML = `
-            <span class="flex items-center gap-2 text-brand">
-                <i class="fa fa-calendar text-lg"></i>
-                <span class="uppercase tracking-[0.3em] text-xs">${event.summary}</span>
-            </span>
-            <span class="block text-[0.65rem] text-slate-500 mt-1">${friendlyDate}</span>
-            <a class="inline-flex items-center gap-1 text-[0.65rem] uppercase tracking-[0.3em] text-brand mt-2" href="https://calendar.google.com/calendar/u/0/embed?src=${CALENDAR_ID}&ctz=Europe/Prague" target="_blank" rel="noopener noreferrer">
-                Otevřít kalendář <i class="fa fa-external-link"></i>
+            <span class="rr-event-label"><i class="fa fa-calendar" aria-hidden="true"></i> Nejbližší akce</span>
+            <span class="rr-event-title">${esc(event.summary)}</span>
+            <span class="rr-event-when">${esc(friendlyDate)}</span>
+            <a class="rr-event-link" href="https://calendar.google.com/calendar/u/0/embed?src=${CALENDAR_ID}&ctz=Europe/Prague" target="_blank" rel="noopener noreferrer">
+                Otevřít kalendář <i class="fa fa-external-link" aria-hidden="true"></i>
             </a>`;
     } catch (error) {
         console.error('Kalendář selhal:', error);

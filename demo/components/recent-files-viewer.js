@@ -6,10 +6,10 @@ const TEMPLATE = `
         </button>
         <div class="flex flex-wrap justify-start items-center gap-4">
             <img src="../logo/logo-male.svg" alt="Rezaty rakety logo" class="h-8 w-auto" />
-            <h1 class="text-2xl font-semibold uppercase tracking-[0.2em] text-amber-800 dark:text-amber-400">Co je nového</h1>
+            <h1 class="text-2xl font-display font-normal text-amber-800 dark:text-amber-400">Co je nového</h1>
         </div>
         <div data-list class="mt-6 space-y-3"></div>
-        <p data-empty class="mt-6 text-center text-xs uppercase tracking-[0.3em] text-slate-400 dark:text-slate-500 hidden">Žádné soubory.</p>
+        <p data-empty class="mt-6 text-center text-xs uppercase tracking-[0.1em] text-slate-400 dark:text-slate-500 hidden">Žádné soubory.</p>
     </article>
 </div>
 `;
@@ -24,11 +24,11 @@ const ITEM_TEMPLATE = `
         <p data-date class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
     </div>
     <div class="flex items-center gap-2 flex-shrink-0">
-        <button type="button" data-play-button class="hidden items-center gap-1 rounded-full bg-brand/10 text-brand dark:bg-brand/20 dark:text-amber-400 px-3 py-2 text-xs font-semibold uppercase tracking-[0.3em] transition hover:bg-brand hover:text-white dark:hover:bg-brand dark:hover:text-white">
+        <button type="button" data-play-button class="hidden items-center gap-1 border-2 border-brand dark:border-amber-400 text-brand dark:text-amber-400 px-3 py-2 text-xs font-semibold uppercase tracking-[0.1em] transition hover:bg-brand hover:text-white dark:hover:bg-brand dark:hover:text-white">
             <i class="fa fa-play text-xs"></i>
             <span>Přehrát</span>
         </button>
-        <button type="button" data-lyrics-button class="hidden rounded-full bg-amber-50 dark:bg-slate-600 text-amber-700 dark:text-amber-400 px-3 py-2 text-xs font-semibold uppercase tracking-[0.3em] transition hover:bg-amber-100 dark:hover:bg-slate-500">
+        <button type="button" data-lyrics-button class="hidden items-center gap-1.5 border-2 border-slate-950 dark:border-slate-400 text-slate-950 dark:text-slate-200 px-3 py-2 text-xs font-semibold uppercase tracking-[0.1em] transition hover:bg-slate-950 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-950">
         </button>
     </div>
 </div>
@@ -137,9 +137,9 @@ class RecentFilesViewer extends HTMLElement {
         filesByDate.forEach(group => {
             // Add date header
             const header = document.createElement('div');
-            header.className = 'sticky top-0 mt-4 mb-2 bg-white dark:bg-slate-800 pt-2 pb-1 text-xs font-bold uppercase tracking-[0.2em] text-amber-700 dark:text-amber-400 border-b border-amber-700/20 dark:border-amber-500/20';
+            header.className = 'sticky top-0 mt-4 mb-2 bg-white dark:bg-slate-800 pt-2 pb-1 text-xs font-bold uppercase tracking-[0.08em] text-amber-700 dark:text-amber-400 border-b border-amber-700/20 dark:border-amber-500/20';
             if (filesByDate.indexOf(group) === 0) {
-                header.className = 'mt-0 mb-2 bg-white dark:bg-slate-800 pt-2 pb-1 text-xs font-bold uppercase tracking-[0.2em] text-amber-700 dark:text-amber-400 border-b border-amber-700/20 dark:border-amber-500/20';
+                header.className = 'mt-0 mb-2 bg-white dark:bg-slate-800 pt-2 pb-1 text-xs font-bold uppercase tracking-[0.08em] text-amber-700 dark:text-amber-400 border-b border-amber-700/20 dark:border-amber-500/20';
             }
             header.textContent = group.dateLabel;
             this.listEl.appendChild(header);
@@ -228,6 +228,7 @@ class RecentFilesViewer extends HTMLElement {
 
         if (file.type === 'lyrics') {
             lyricsButton.classList.remove('hidden');
+            lyricsButton.classList.add('inline-flex');
             lyricsButton.textContent = '';
             const icon = document.createElement('i');
             icon.className = 'fa fa-file-text-o';
@@ -242,6 +243,7 @@ class RecentFilesViewer extends HTMLElement {
 
         if (file.type === 'sheet') {
             lyricsButton.classList.remove('hidden');
+            lyricsButton.classList.add('inline-flex');
             lyricsButton.textContent = '';
             const icon = document.createElement('i');
             icon.className = 'fa fa-file-pdf-o';

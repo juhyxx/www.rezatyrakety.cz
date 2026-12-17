@@ -9,20 +9,20 @@ const TEMPLATE = `
         <button type="button" data-close class="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-amber-700/30 dark:border-amber-500/30 text-amber-800 dark:text-amber-400 transition hover:bg-amber-700 hover:text-white dark:hover:bg-amber-700/20 dark:hover:text-amber-300 print:hidden" aria-label="Zavřít text">
             <i class="fa fa-times"></i>
         </button>
-        <p data-meta class="text-xs font-semibold uppercase tracking-[0.3em] text-amber-700/70 dark:text-amber-400/70 print:hidden">Text skladby</p>
+        <p data-meta class="text-xs font-semibold uppercase tracking-[0.1em] text-amber-700/70 dark:text-amber-400/70 print:hidden">Text skladby</p>
         <div class="flex items-center gap-4 print:gap-2">
             <div data-audio-wrapper class=\"hidden items-center gap-2 print:hidden\">
                 <button type="button" data-audio-toggle class="lyrics-progress-item-play-btn" aria-label="Přehrát demo">
                     <i class="fa fa-play"></i>
                 </button>
             </div>
-            <h1 data-title class="mt-1 text-2xl font-semibold uppercase tracking-[0.2em] text-amber-800 dark:text-amber-400 print:text-black print:m-0 print:text-xl"></h1>
+            <h1 data-title class="mt-1 text-2xl font-display font-normal text-amber-800 dark:text-amber-400 print:text-black print:m-0 print:text-xl"></h1>
         </div>
         <audio data-audio-player class="hidden">
             <source type="audio/mpeg" />
         </audio>
-        <p data-subtitle class="text-[0.65rem] uppercase tracking-[0.4em] text-slate-500 dark:text-slate-400 print:hidden"></p>
-        <div data-status class="mt-6 text-center text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400 print:hidden"></div>
+        <p data-subtitle class="text-[0.65rem] uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400 print:hidden"></p>
+        <div data-status class="mt-6 text-center text-xs uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400 print:hidden"></div>
         <div data-body class="lyrics-body lyrics-content flex-1 min-h-0 overflow-y-auto pr-1 text-base leading-relaxed print:overflow-visible print:pr-0 print:mt-4"></div>
     </article>
 </div>

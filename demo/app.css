@@ -1,12 +1,228 @@
 /*
- * Most styles are now handled by Tailwind utility classes in HTML.
- * Only custom CSS for non-Tailwind features remains below.
+ * Rezatý Rakety · Demo — vzhled podle grafického manuálu, stejně jako hlavní web.
+ * Barvy: krémová #DCCDBB, černá #0A0807, rezavá #943616 (na tmavém pozadí světlejší #C7663F).
+ * Písmo: Special Elite (nadpisy, názvy písní), Fira Sans (text).
+ * Většina vzhledu jde přes Tailwind třídy; škály barev přemapovává config v index.html.
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@200;400;600&display=swap');
+/* scrollbary a formulářové prvky ve stejném režimu jako stránka */
+:root {
+    color-scheme: light dark;
+    scrollbar-color: var(--rr-accent) transparent;
+    --rr-cream: #DCCDBB;
+    --rr-paper: #F3ECE3;
+    --rr-black: #0A0807;
+    --rr-rust: #943616;
+    --rr-rust-bright: #C7663F;
+    --rr-accent: var(--rr-rust);
+    --rr-grain-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .04 0 0 0 0 .03 0 0 0 0 .03 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --rr-grain-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .86 0 0 0 0 .8 0 0 0 0 .73 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --rr-accent: var(--rr-rust-bright);
+    }
+}
 
 * {
     box-sizing: border-box;
+}
+
+/* papír s jemným zrnem; v tmavém režimu černá jako tmavé sekce webu */
+.rr-body {
+    background: var(--rr-grain-light), var(--rr-cream);
+}
+
+@media (prefers-color-scheme: dark) {
+    .rr-body {
+        background: var(--rr-grain-dark), var(--rr-black);
+    }
+}
+
+/* horní lišta jako hlavička webu: černá s rezavou linkou */
+.rr-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--rr-black);
+    border-bottom: 3px solid var(--rr-rust);
+    color: var(--rr-cream);
+}
+
+.rr-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--rr-cream);
+    text-decoration: none;
+
+    img {
+        width: 44px;
+        height: 44px;
+    }
+
+    span {
+        font-family: "Special Elite", monospace;
+        font-size: 1.5rem;
+        letter-spacing: 0.04em;
+    }
+}
+
+.rr-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin-left: auto;
+}
+
+.rr-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--rr-cream);
+    font-family: "Special Elite", monospace;
+    font-size: 1rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+
+    .fa {
+        color: var(--rr-rust-bright);
+    }
+
+    &:hover,
+    &:focus-visible {
+        border-bottom-color: var(--rr-rust);
+    }
+
+    &:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        border-bottom-color: transparent;
+    }
+}
+
+/* telefon: lišta na jeden řádek, ikona nad popiskem */
+@media (max-width: 640px) {
+    .rr-topbar > div {
+        flex-wrap: nowrap;
+        gap: 0.75rem;
+        padding-top: 0.5rem;
+        padding-bottom: 0.4rem;
+    }
+
+    .rr-brand {
+        flex-shrink: 0;
+
+        img {
+            width: 36px;
+            height: 36px;
+        }
+
+        span {
+            display: none;
+        }
+    }
+
+    .rr-nav {
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        gap: 0.5rem;
+        flex: 1;
+    }
+
+    .rr-nav-btn {
+        flex-direction: column;
+        gap: 0.2rem;
+        padding: 0.2rem 0 0.25rem;
+        font-size: 0.68rem;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+
+        .fa {
+            font-size: 1.15rem;
+        }
+    }
+}
+
+/* nejbližší akce z kalendáře: karta jako koncert na webu */
+.rr-event {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.9rem 1.1rem;
+    border: 2px solid var(--rr-black);
+    border-left: 8px solid var(--rr-rust);
+    background: rgba(255, 255, 255, 0.18);
+    box-shadow: 6px 6px 0 var(--rr-black);
+    font-size: 0.95rem;
+}
+
+@media (prefers-color-scheme: dark) {
+    .rr-event {
+        border-color: #3D3631;
+        border-left-color: var(--rr-rust);
+        background: #171310;
+        box-shadow: none;
+    }
+}
+
+.rr-event-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--rr-accent);
+}
+
+.rr-event-title {
+    font-family: "Special Elite", monospace;
+    font-size: 1.35rem;
+    line-height: 1.2;
+}
+
+.rr-event-when {
+    font-size: 0.85rem;
+    opacity: 0.75;
+}
+
+.rr-event-link {
+    align-self: flex-start;
+    margin-top: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--rr-accent);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+}
+
+/* kulatá tlačítka karet → hranatá s rezavým rámečkem */
+.rr-icon-btn {
+    display: inline-flex;
+    width: 2.25rem;
+    height: 2.25rem;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--rr-accent);
+    background: transparent;
+    color: var(--rr-accent);
+    transition: background-color 0.15s, color 0.15s;
+
+    &:hover:not(:disabled),
+    &:focus-visible,
+    &[aria-pressed="true"],
+    &[aria-expanded="true"] {
+        background: var(--rr-accent);
+        color: var(--rr-paper);
+    }
 }
 
 .item h2::before {
@@ -15,24 +231,4 @@
 
 .item.collapsed h2::before {
     content: '▷ ' counter(css-counter) '. ';
-}
-
-/* Unified color scheme for both lyrics viewers - light mode */
-:root {
-    --lyrics-primary: #9b1915;
-    --lyrics-primary-dark: #7d1510;
-    --lyrics-secondary: #b45309;
-    --lyrics-accent: #bfa76a;
-    --lyrics-light-bg: #fff8d6;
-}
-
-/* Unified color scheme for both lyrics viewers - dark mode */
-@media (prefers-color-scheme: dark) {
-    :root {
-        --lyrics-primary: #fbbf24;
-        --lyrics-primary-dark: #f59e0b;
-        --lyrics-secondary: #fbbf24;
-        --lyrics-accent: #f59e0b;
-        --lyrics-light-bg: rgba(251, 191, 36, 0.08);
-    }
 }

@@ -6,14 +6,14 @@ const TEMPLATE = `
         </button>
         <div class="flex flex-wrap justify-start items-center gap-4">
             <img src="../logo/logo-male.svg" alt="Rezaty rakety logo" class="h-8 w-auto" />
-            <h1 class="text-2xl font-semibold uppercase tracking-[0.2em] text-amber-800 dark:text-amber-400">Playlist</h1>
-            <label class="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400">
+            <h1 class="text-2xl font-display font-normal text-amber-800 dark:text-amber-400">Playlist</h1>
+            <label class="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">
                 <input type="checkbox" data-include-nonready class="h-4 w-4 rounded border-amber-700 dark:border-amber-500 text-amber-700 dark:text-amber-500 focus:ring-amber-600 dark:focus:ring-amber-500" />
                 <span>Zahrnout NOVINKA / ROZPRAC.</span>
             </label>
         </div>
         <ol data-list class="mt-6 space-y-3"></ol>
-        <p data-empty class="mt-6 text-center text-xs uppercase tracking-[0.3em] text-slate-400 dark:text-slate-500 hidden">Žádné skladby se statusem READY.</p>
+        <p data-empty class="mt-6 text-center text-xs uppercase tracking-[0.1em] text-slate-400 dark:text-slate-500 hidden">Žádné skladby se statusem READY.</p>
         <div class="flex border-t border-dashed border-amber-700/30 dark:border-amber-500/30 items-center justify-between bg-amber-50 dark:bg-slate-700/50 px-4 py-3">
                 <p data-count class="text-sm font-semibold text-slate-800 dark:text-slate-100"></p>
                 <p data-duration class="text-xs uppercase text-slate-500 dark:text-slate-400"></p>
@@ -118,7 +118,7 @@ class PlaylistViewer extends HTMLElement {
             const titleWrapper = document.createElement('div');
             titleWrapper.className = 'flex gap-1 text-brand dark:text-white';
             const title = document.createElement('div');
-            title.className = 'text-sm font-semibold uppercase tracking-[0.2em]';
+            title.className = 'font-display text-base';
             title.textContent = `${index + 1}. ${entry.title}`;
             titleWrapper.appendChild(title);
             const badges = this.buildStatusBadges(entry.song);
@@ -183,10 +183,10 @@ class PlaylistViewer extends HTMLElement {
     buildStatusBadges(song) {
         const badges = [];
         if (this.isNew(song)) {
-            badges.push(this.createBadge('Novinka', 'bg-emerald-600 text-white px-2 py-0.5 rounded tracking-[0.2em]'));
+            badges.push(this.createBadge('Novinka', 'bg-emerald-600 text-white px-2 py-0.5 rounded tracking-[0.08em]'));
         }
         if (this.isProgress(song)) {
-            badges.push(this.createBadge('Rozpracováno', 'bg-amber-300 text-slate-900 px-2 py-0.5 rounded tracking-[0.2em]'));
+            badges.push(this.createBadge('Rozpracováno', 'bg-amber-300 text-slate-900 px-2 py-0.5 rounded tracking-[0.08em]'));
         }
         return badges;
     }

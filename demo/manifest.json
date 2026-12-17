@@ -1,14 +1,14 @@
 {
     "name": "Rezaté Rakety • Demo",
     "short_name": "RR Demo",
-    "version": "26",
+    "version": "28",
     "description": "Song library and lyrics viewer for Rezaté Rakety band",
     "start_url": "/demo/",
     "scope": "/demo/",
     "display": "standalone",
     "orientation": "portrait-primary",
-    "background_color": "#ffffff",
-    "theme_color": "#9b1915",
+    "background_color": "#0A0807",
+    "theme_color": "#0A0807",
     "icons": [
         {
             "src": "/logo/logo-male.svg",
