@@ -5,11 +5,11 @@ import path from 'node:path';
 import { readJson, writeJson, DATA_DIR } from './lib/http.js';
 import { inCzBbox, townQuery, addressQuery, CZ_REGIONS } from './lib/util.js';
 import { createVenueMatcher, fold } from './lib/match.js';
-import { usableTownHit } from './lib/geo.js';
+import { usableTownHit, GEOCODE_FIXES } from './lib/geo.js';
 import { detectFestivals, nameTokens, similar } from './lib/festivals.js';
 import { loadAllGigs, canonicalTown, townKeyOf, isAbroad, ALT_GENRE } from './lib/sources.js';
 
-const SOURCE_NAMES = { bz: 'Bandzone', kzn: 'Kudy z nudy', ph: 'Plzeňská hudba', ref: 'reference band' };
+const SOURCE_NAMES = { bz: 'Bandzone', kzn: 'Kudy z nudy', ph: 'Plzeňská hudba', kdy: 'kdykam.com', ref: 'reference band' };
 
 /** Past editions per festival, from plzenskahudba.cz's history (2010+). */
 function editionIndex(phFestivals) {
@@ -41,7 +41,7 @@ async function main() {
   const { clubs: list } = await readJson(path.join(DATA_DIR, 'clubs-list.json'));
   const gigData = await loadAllGigs();
   const details = await readJson(path.join(DATA_DIR, 'club-details.json'), {});
-  const geo = await readJson(path.join(DATA_DIR, 'geocode-cache.json'), {});
+  const geo = { ...(await readJson(path.join(DATA_DIR, 'geocode-cache.json'), {})), ...GEOCODE_FIXES };
   const ph = await readJson(path.join(DATA_DIR, 'ph.json'), null);
   const editions = editionIndex(ph?.festivals);
 
@@ -233,7 +233,9 @@ async function main() {
     for (const g of f.gigs) if (g.org && !orgs.some((o) => (o.email && o.email === g.org.email) || (o.name && o.name === g.org.name))) orgs.push(g.org);
     const years = editions(f.name, city).filter((y) => y < Number(f.start.slice(0, 4)));
     const fest = {
-      id: String(f.gigs.map((g) => g.id).sort()[0]),
+      // The id keys our outreach records, so it must not move when a newer source joins:
+      // kdykam (added later) only names a festival nobody else lists.
+      id: String(f.gigs.map((g) => g.id).sort((a, b) => (String(a).startsWith('kdy:') - String(b).startsWith('kdy:')) || (String(a) < String(b) ? -1 : 1))[0]),
       name: f.name,
       start: f.start,
       end: f.end > f.start ? f.end : undefined,

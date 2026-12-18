@@ -2,7 +2,7 @@
   "name": "rr-booking",
   "version": "0.1.0",
   "private": true,
-  "description": "Lokální scrapery klubů, festivalů a koncertů (bandzone.cz, Kudy z nudy, plzenskahudba.cz) pro booking v administraci rezatyrakety.cz.",
+  "description": "Lokální scrapery klubů, festivalů a koncertů (bandzone.cz, Kudy z nudy, plzenskahudba.cz, kdykam.com) pro booking v administraci rezatyrakety.cz.",
   "type": "module",
   "scripts": {
     "fetch:clubs": "node scripts/fetch-clubs.js",
@@ -10,9 +10,10 @@
     "fetch:details": "node scripts/fetch-club-details.js",
     "geocode": "node scripts/geocode.js",
     "build": "node scripts/build.js",
-    "update": "npm run fetch:clubs && npm run fetch:gigs && npm run fetch:details && npm run fetch:kzn && npm run fetch:ph && npm run fetch:refbands && npm run geocode && npm run build",
+    "update": "npm run fetch:clubs && npm run fetch:gigs && npm run fetch:details && npm run fetch:kzn && npm run fetch:ph && npm run fetch:kdykam && npm run fetch:refbands && npm run geocode && npm run build",
     "fetch:kzn": "node scripts/fetch-kudyznudy.js",
     "fetch:ph": "node scripts/fetch-plzenskahudba.js --from 2026-01-01",
+    "fetch:kdykam": "node scripts/fetch-kdykam.js",
     "fetch:refbands": "node scripts/fetch-refbands.js",
     "push": "node scripts/push.js",
     "push:outreach": "node scripts/push.js --outreach"
