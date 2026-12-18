@@ -344,3 +344,19 @@
     .bk-match-row { grid-template-columns: 1fr; }
     .bk-match-act { flex-direction: row; align-items: center; justify-content: space-between; }
 }
+
+/* ---------- dojezd autem z Plzně ---------- */
+.leaflet-image-layer.bk-drive { image-rendering: auto; pointer-events: none; }
+.bk-drive-legend {
+    background: var(--bk-panel); border: 1.5px solid var(--black); border-radius: var(--radius);
+    padding: .45rem .6rem; font-size: .75rem; line-height: 1.5; display: flex; flex-direction: column; gap: .1rem;
+}
+.bk-drive-legend span { display: flex; align-items: center; gap: .4rem; }
+.bk-drive-legend i { width: 1.1rem; height: .7rem; border: 1px solid rgba(10, 8, 7, .5); background-clip: padding-box; }
+.bk-drive-legend small { color: var(--ink-60); }
+/* stejné krytí jako DRIVE_BANDS v booking.js (CSP nedovolí inline style) */
+.bk-drive-legend i.b0 { background: rgba(10, 8, 7, 0); }
+.bk-drive-legend i.b1 { background: rgba(10, 8, 7, .14); }
+.bk-drive-legend i.b2 { background: rgba(10, 8, 7, .27); }
+.bk-drive-legend i.b3 { background: rgba(10, 8, 7, .4); }
+.bk-drive-legend i.b4 { background: rgba(10, 8, 7, .55); }

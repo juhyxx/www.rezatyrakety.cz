@@ -16,7 +16,8 @@
     "fetch:kdykam": "node scripts/fetch-kdykam.js",
     "fetch:refbands": "node scripts/fetch-refbands.js",
     "push": "node scripts/push.js",
-    "push:outreach": "node scripts/push.js --outreach"
+    "push:outreach": "node scripts/push.js --outreach",
+    "fetch:drive": "node scripts/fetch-drivetimes.js"
   },
   "engines": {
     "node": ">=20"

@@ -76,7 +76,108 @@
     const routeLinks = (it) => `
         <a href="https://mapy.com/fnc/v1/route?mapset=basic&start=${HOME.lng},${HOME.lat}&end=${it.lng},${it.lat}&routeType=car_fast" target="_blank" rel="noopener">Trasa ${HOME.from} (Mapy.cz)</a>
         <a href="https://www.google.com/maps/dir/?api=1&origin=${HOME.lat},${HOME.lng}&destination=${it.lat},${it.lng}&travelmode=driving" target="_blank" rel="noopener">Trasa v Google Maps</a>`;
-    const kmPill = (it) => `<span class="bk-pill" title="Vzdušnou čarou. Skutečnou cestu ukážou odkazy na trasu.">${kmText(it._km)} ${HOME.from}</span>`;
+    const kmPill = (it) => {
+        const min = driveMin(it.lat, it.lng);
+        const drive = min == null ? '' : ` · ≈ ${durText(min)} autem`;
+        return `<span class="bk-pill" title="Vzdušnou čarou${drive ? '; čas autem odhadnutý z mřížky OSRM (spíš s rezervou)' : ''}. Přesnou cestu ukážou odkazy na trasu.">${kmText(it._km)} ${HOME.from}${drive}</span>`;
+    };
+
+    // ---------- dojezd autem z Plzně (booking-drive.json, viz admin/booking/scripts/fetch-drivetimes.js) ----------
+    let DRIVE = null;
+    const DRIVE_BANDS = [
+        [60, 'do 1 h', 0],
+        [120, '1–2 h', 0.14],
+        [180, '2–3 h', 0.27],
+        [240, '3–4 h', 0.4],
+        [Infinity, 'přes 4 h', 0.55],
+    ];
+    const durText = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`);
+    async function loadDrive() {
+        if (DRIVE) return DRIVE;
+        try {
+            const res = await fetch('booking-drive.json');
+            if (res.ok) DRIVE = await res.json();
+        } catch {
+            /* vrstva prostě nebude */
+        }
+        return DRIVE;
+    }
+    /** Minuty autem z Plzně: bilineárně z mřížky, prázdné body (bez silnice) se přeskočí. */
+    function driveMin(lat, lng) {
+        const d = DRIVE;
+        if (!d || lat == null || lng == null) return null;
+        const y = (d.bbox.n - lat) / d.step.lat;
+        const x = (lng - d.bbox.w) / d.step.lng;
+        if (y < 0 || x < 0 || y > d.rows - 1 || x > d.cols - 1) return null;
+        const r0 = Math.floor(y), c0 = Math.floor(x);
+        let sum = 0, wsum = 0;
+        for (const [r, c, w] of [[r0, c0, (1 - (y - r0)) * (1 - (x - c0))], [r0, c0 + 1, (1 - (y - r0)) * (x - c0)], [r0 + 1, c0, (y - r0) * (1 - (x - c0))], [r0 + 1, c0 + 1, (y - r0) * (x - c0)]]) {
+            const v = r < d.rows && c < d.cols ? d.minutes[r * d.cols + c] : null;
+            if (v != null && w > 0) {
+                sum += v * w;
+                wsum += w;
+            }
+        }
+        return wsum ? Math.round(sum / wsum) : null;
+    }
+    /** Pásma jako obrázek přes mapu: tmavší = dál, tenká čára na každé celé hodině. */
+    function driveOverlay() {
+        const d = DRIVE;
+        const half = { lat: d.step.lat / 2, lng: d.step.lng / 2 };
+        const b = { n: d.bbox.n + half.lat, s: d.bbox.s - half.lat, w: d.bbox.w - half.lng, e: d.bbox.e + half.lng };
+        const W = d.cols * 4, H = d.rows * 6;
+        // Leaflet roztáhne obrázek lineárně v Mercatoru: řádky obrázku proto počítáme v Mercatoru.
+        const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+        const unmerc = (m) => (360 / Math.PI) * Math.atan(Math.exp(m)) - 90;
+        const mN = merc(b.n), mS = merc(b.s);
+        const band = new Int8Array(W * H).fill(-1);
+        for (let py = 0; py < H; py++) {
+            const lat = unmerc(mN - ((py + 0.5) / H) * (mN - mS));
+            for (let px = 0; px < W; px++) {
+                const m = driveMin(lat, b.w + ((px + 0.5) / W) * (b.e - b.w));
+                if (m != null) band[py * W + px] = DRIVE_BANDS.findIndex(([max]) => m <= max);
+            }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+        const img = ctx.createImageData(W, H);
+        for (let i = 0; i < W * H; i++) {
+            const k = band[i];
+            if (k < 0) continue;
+            const edge = (i % W < W - 1 && band[i + 1] >= 0 && band[i + 1] !== k) || (i + W < W * H && band[i + W] >= 0 && band[i + W] !== k);
+            img.data[i * 4 + 0] = 10;
+            img.data[i * 4 + 1] = 8;
+            img.data[i * 4 + 2] = 7;
+            // K okraji spočítané oblasti stín slábne, ať na mapě nezůstane ostrý obdélník.
+            const px = i % W, py = (i - px) / W;
+            const fade = Math.min(1, Math.min(px, W - 1 - px) / (W * 0.08), Math.min(py, H - 1 - py) / (H * 0.1));
+            img.data[i * 4 + 3] = Math.round(255 * fade * (edge ? 0.7 : DRIVE_BANDS[k][2]));
+        }
+        ctx.putImageData(img, 0, 0);
+        return L.imageOverlay(canvas.toDataURL(), [[b.s, b.w], [b.n, b.e]], { interactive: false, className: 'bk-drive' });
+    }
+    const driveLegendHtml = () =>
+        `<b>Autem ${HOME.from}</b>${DRIVE_BANDS.map(([, label], k) => `<span><i class="b${k}"></i>${label}</span>`).join('')}<small>odhad OSRM, spíš s rezervou</small>`;
+    let driveLayer = null;
+    let driveLegend = null;
+    async function drawDrive() {
+        if (!map) return;
+        if (!state.drive) {
+            driveLayer?.remove();
+            driveLegend?.remove();
+            return;
+        }
+        if (!(await loadDrive()) || !map || !state.drive) return;
+        if (!driveLayer) driveLayer = driveOverlay();
+        driveLayer.addTo(map);
+        if (!driveLegend) {
+            driveLegend = L.control({ position: 'bottomleft' });
+            driveLegend.onAdd = () => Object.assign(L.DomUtil.create('div', 'bk-drive-legend'), { innerHTML: driveLegendHtml() });
+        }
+        driveLegend.addTo(map);
+    }
 
     // ---------- data (všechno relativně k datu stažení dat) ----------
     const DAYS_S = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
@@ -110,7 +211,7 @@
 
     // ---------- stav ----------
     // outreach: '' = vše, 'list' = na seznamu, 'none' = mimo seznam, nebo jeden stav ('todo', 'followup', …)
-    const DEFAULTS = { genres: [], contact: false, inactive: true, inView: false, outreach: '', tab: 'clubs' };
+    const DEFAULTS = { genres: [], contact: false, inactive: true, inView: false, drive: false, outreach: '', tab: 'clubs' };
     const state = { ...prefs.get(DEFAULTS), q: '' };
     const savePrefs = () => {
         const { q, ...p } = state;
@@ -1745,6 +1846,7 @@ npm run push           # nahraje je sem</pre>
         $('#bk-f-contact').checked = state.contact;
         $('#bk-f-inactive').checked = state.inactive;
         $('#bk-f-inview').checked = state.inView;
+        $('#bk-f-drive').checked = state.drive;
         // Zavřený výběr žánru musí i tak prozradit, že nějaký filtr platí.
         const gs = $('#bk-genre-sum');
         gs.textContent = state.genres.length ? state.genres.join(', ') : 'všechny';
@@ -1796,6 +1898,11 @@ npm run push           # nahraje je sem</pre>
         onCheck('#bk-f-contact', 'contact');
         onCheck('#bk-f-inactive', 'inactive');
         onCheck('#bk-f-inview', 'inView');
+        $('#bk-f-drive').addEventListener('change', (e) => {
+            state.drive = e.target.checked;
+            savePrefs();
+            drawDrive();
+        });
         if (!(state.outreach in OUTREACH_FILTER_LABEL)) state.outreach = '';
         $('#bk-stage-chips').addEventListener('click', (e) => {
             const b = e.target.closest('[data-stage]');
@@ -1961,6 +2068,7 @@ npm run push           # nahraje je sem</pre>
                             <label class="check"><input type="checkbox" id="bk-f-contact"> Kluby s e-mailem nebo telefonem</label>
                             <label class="check"><input type="checkbox" id="bk-f-inactive"> Ukázat kluby bez akcí</label>
                             <label class="check"><input type="checkbox" id="bk-f-inview"> Jen výřez mapy</label>
+                            <label class="check"><input type="checkbox" id="bk-f-drive"> Dojezd autem z Plzně (1–4 h)</label>
                         </div>
                         <details class="bk-legend-wrap"><summary>Legenda</summary>
                             <ul class="bk-legend">
@@ -2030,6 +2138,11 @@ npm run push           # nahraje je sem</pre>
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · data <a href="https://bandzone.cz/kluby.html" target="_blank" rel="noopener">bandzone.cz</a>',
         }).addTo(map);
         markerLayer = L.layerGroup().addTo(map);
+        // Časy autem do karet míst; samotná pásma se kreslí, jen když je zapnete.
+        loadDrive().then(() => {
+            drawDrive();
+            if (selected) renderDetail();
+        });
 
         const totalGigs = DATA.clubs.reduce((n, c) => n + (c.gigs?.length || 0), 0) + DATA.towns.reduce((n, t) => n + townGigs(t).length, 0);
         $('#bk-foot').innerHTML = `Zdroje: <a href="https://bandzone.cz/kluby.html" target="_blank" rel="noopener">bandzone.cz</a>, <a href="https://www.kudyznudy.cz/kalendar-akci/festivaly" target="_blank" rel="noopener">Kudy z nudy</a>, <a href="https://plzenskahudba.cz" target="_blank" rel="noopener">plzenskahudba.cz</a> · data k ${esc(fmtFull(ASOF))} · ${n_(DATA.clubs.length, 'club')} · ${n_(DATA.festivals.length, 'fest')} · ${n_(totalGigs, 'gig')}`;
@@ -2067,7 +2180,7 @@ npm run push           # nahraje je sem</pre>
         window.removeEventListener('resize', setTopbarHeight);
         document.removeEventListener('keydown', onKey);
         if (map) map.remove();
-        map = markerLayer = selectionRing = null;
+        map = markerLayer = selectionRing = driveLayer = driveLegend = null;
         selected = null;
         root = null;
     }
