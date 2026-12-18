@@ -2,6 +2,7 @@
 //   bandzone gig API         data/gigs.json
 //   Kudy z nudy              data/kzn-events.json   (festivals + music events, organiser contacts)
 //   plzenskahudba.cz         data/ph.json           (Plzeň-region concerts + festivals)
+//   kdykam.com               data/kdykam.json       (festivals nationwide, small punk/rock/metal ones too)
 //   reference bands' tours   data/refbands.json     (e.g. Už jsme doma)
 // External events have no bandzone club profile; build.js matches them to clubs by
 // venue name, groups the rest per town, and runs festival detection across all of them.
@@ -39,7 +40,7 @@ function extGig(e) {
     cancelled: false,
     city: canonicalTown(e.town),
     cityId: null,
-    venue: { slug: null, name: e.venue || null, city: canonicalTown(e.town), cityId: null, web: e.venueWeb || null, address: e.address || null },
+    venue: { slug: e.venueSlug || null, name: e.venue || null, city: canonicalTown(e.town), cityId: null, web: e.venueWeb || null, address: e.address || null, ...(e.lat ? { lat: e.lat, lng: e.lng } : {}) },
     bands,
     bandsTotal: bands.length,
     genres: e.genres || [],
@@ -119,28 +120,58 @@ async function plzenskaHudba(from) {
   return [...concerts, ...festivals];
 }
 
+async function kdykam() {
+  const { events = [] } = await readJson(path.join(DATA_DIR, 'kdykam.json'), {});
+  return events.map((e) =>
+    extGig({
+      id: `kdy:${e.id}`,
+      src: 'kdy',
+      name: e.name,
+      start: e.start,
+      end: e.end,
+      town: e.town,
+      venue: e.venue,
+      address: [e.street, e.postalCode && !(e.street || '').includes(e.postalCode) ? `${e.postalCode} ${e.town}` : null]
+        .filter(Boolean)
+        .join(', ') || null,
+      bands: e.bands,
+      url: e.url,
+      note: e.description?.slice(0, 220),
+      genres: e.genres,
+      isFestival: true,
+      altText: `${e.tags || ''} ${e.description || ''}`,
+    }),
+  );
+}
+
 async function referenceBands(from) {
   const { bands = [] } = await readJson(path.join(DATA_DIR, 'refbands.json'), {});
   const out = [];
   for (const band of bands) {
+    // A band can reach back further than the gig window (small bands play rarely).
+    const since = band.since && band.since < from ? band.since : from;
     for (const c of band.concerts) {
-      if (!c.date || c.date < from || !c.town || isAbroad(c.town)) continue;
-      const venue = (c.place || '').split(/,| \+ /)[0].trim() || null;
+      if (!c.date || c.date < since || !c.town || isAbroad(c.town)) continue;
+      const venue = c.venue !== undefined ? c.venue : (c.place || '').split(/,| \+ /)[0].trim() || null;
       out.push(
         extGig({
           id: `ref:${band.id}:${c.date}:${fold(c.place).slice(0, 30)}`,
           src: 'ref',
           // Event name = the place/event itself, so festival matching isn't thrown off by the band name.
-          name: c.place || `${band.name} in ${c.town}`,
+          name: c.title || c.place || `${band.name} in ${c.town}`,
           start: c.date,
+          end: c.end,
           time: c.time,
           town: c.town,
           venue,
+          venueSlug: c.venueSlug,
+          lat: c.lat,
+          lng: c.lng,
           bands: [{ name: band.name, genre: band.genre }],
           url: c.link || band.url,
           note: `from ${band.name}'s tour list`,
           genres: band.genres || [],
-          isFestival: isFestName(c.place || ''),
+          isFestival: isFestName(c.title || c.place || ''),
           altText: band.genre,
         }),
       );
@@ -153,7 +184,7 @@ async function referenceBands(from) {
 export async function loadAllGigs() {
   const bz = await readJson(path.join(DATA_DIR, 'gigs.json'));
   const from = bz.from;
-  const external = [...(await kudyZNudy()), ...(await plzenskaHudba(from)), ...(await referenceBands(from))];
+  const external = [...(await kudyZNudy()), ...(await plzenskaHudba(from)), ...(await kdykam()), ...(await referenceBands(from))];
 
   // Other sources list band names without genres; bandzone knows the genre of
   // thousands of bands ("Znouzectnost" -> "punk-rock"), so borrow it.

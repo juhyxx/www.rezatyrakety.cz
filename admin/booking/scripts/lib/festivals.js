@@ -12,7 +12,11 @@ const townKey = (city) => {
   return fold(CITY_RE.exec(t)?.[1] || t);
 };
 
-const FEST_NAME = /fest|open ?-?air|slavnost|majales|\bdny\b|\bpout\b|jarmark|\bletni scena\b/;
+const FEST_NAME = /fest|open ?-?air|slavnost|majales|\bdny\b|\bpout\b|jarmark|\bletni scena\b|woodstock/;
+// Festivals we watch for booking (named by hand): always a festival, even when it shows up
+// as a single bandzone entry with a short line-up. Folded names, no diacritics.
+const WATCHED = /bahnhoffest|rozmarne leto|orlicky woodstock|webrovkafest|kvet\W?i?\W?nov\w* festival\w* svobody|setkani svobodnych lidi|chuman ?fest|undergroundove kvileni|maguv maj/;
+export const isWatchedFest = (name) => WATCHED.test(fold(name));
 const STOP = new Set(['the', 'a', 'and', 'na', 'v', 've', 'u', 'w', 'z', 'ze', 'do', 'of', 'koncert', 'akce', 'live', 'tour', 'turne']);
 
 // Words shared by countless festival names; matching on them merged unrelated events
@@ -43,8 +47,8 @@ function similar(a, b) {
   return common / Math.min(a.size, b.size) >= 0.6;
 }
 
-// A venue *called* "...fest" (e.g. "Oktoberfest Pub") is not a festival.
-export const isFestName = (name) => FEST_NAME.test(fold(name).replace(/oktoberfest\s*(pub|bar|restaurace)/g, ''));
+// A venue *called* "...fest" (e.g. "Oktoberfest Pub", "Woodstock srub") is not a festival.
+export const isFestName = (name) => FEST_NAME.test(fold(name).replace(/okto\w* ?fest\s*(pub|bar|restaurace)|woodstock srub/g, ''));
 export { nameTokens, similar };
 
 const endOf = (g) => g.end || g.start;
@@ -92,7 +96,7 @@ export function detectFestivals(gigs) {
       const named = c.gigs.some((g) => isFestName(g.name));
       const n = bands.size;
       // Sources that list festivals explicitly (Kudy z nudy, plzenskahudba.cz) are trusted.
-      const listed = c.gigs.some((g) => g.isFestival);
+      const listed = c.gigs.some((g) => g.isFestival || isWatchedFest(g.name));
       const isFestival =
         listed || (named && (n >= 3 || c.gigs.length >= 2 || multiDay)) || (multiDay && n >= 5) || (c.gigs.length >= 3 && n >= 6);
       if (!isFestival) continue;

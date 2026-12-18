@@ -48,3 +48,20 @@ export function townVariants(town) {
   if (near) out.push({ q: near[1], name: near[1] });
   return out;
 }
+
+/**
+ * Hand-checked corrections for towns the geocoder resolves to the wrong namesake.
+ * Key = geocode-cache key; applied on every build, so they survive a deleted cache.
+ */
+export const GEOCODE_FIXES = {
+  // Rybářská bašta (MilešofFest, Legalizace…) is in Milešov near Velemín, not the one near Příbram.
+  'town:Milešov': {
+    lat: 50.5394374,
+    lng: 13.93755,
+    label: 'Milešov, Velemín, okres Litoměřice, Ústecký kraj, 411 32, Česko',
+    type: 'village',
+    name: 'Milešov',
+    cc: 'cz',
+    v: 2,
+  },
+};

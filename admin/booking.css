@@ -11,6 +11,7 @@
     --bk-old: #A88B62;
     --bk-idle: #8C8279;
     --bk-town: #6E4A7E;
+    --bk-none: #8C8279; /* nezpracované: neutrální šedá, barvu mají jen stavy */
     /* stavy oslovení: výplň + text na ní */
     --st-todo: #943616;
     --st-todo-ink: #F3ECE3;
@@ -59,6 +60,13 @@
 .bk-head h1::after { content: ''; display: block; width: 56px; height: 4px; background: var(--rust); margin-top: .35rem; }
 .bk-label { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-60); margin: 0; }
 .bk-field { display: flex; flex-direction: column; gap: .35rem; }
+.bk-genre summary { cursor: pointer; list-style: none; }
+.bk-genre summary::-webkit-details-marker { display: none; }
+.bk-genre summary::before { content: '▸ '; color: var(--rust); }
+.bk-genre[open] summary::before { content: '▾ '; }
+.bk-genre #bk-genre-sum { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.bk-genre #bk-genre-sum.on { color: var(--rust); }
+.bk-genre-note { margin: 0; font-size: .75rem; color: var(--ink-60); }
 .bk .check { font-size: .85rem; font-weight: 500; align-items: flex-start; }
 .bk .check input { margin-top: .12rem; flex-shrink: 0; }
 .bk-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
@@ -67,8 +75,6 @@
     background: var(--cream-hi); border: 1px solid var(--ink-15); border-radius: var(--radius);
     padding: .45rem .6rem; color: var(--black); font-size: .88rem;
 }
-#bk-f-outreach.active { border: 2px solid var(--black); font-weight: 600; }
-#bk-f-outreach[class*='st-'] { border-color: currentColor; }
 .bk-toggles { display: grid; gap: .3rem; }
 
 .bk .chip { font-size: .78rem; padding: .2rem .6rem; border-radius: var(--radius); }
@@ -90,6 +96,13 @@
 .bk-dot.idle { background: var(--bk-idle); width: .55rem; height: .55rem; }
 .bk-dot.town { background: transparent; border: 2px solid var(--bk-town); box-shadow: none; }
 .bk-dot.marked { background: var(--bk-warm); border: 3px solid var(--bk-ring); box-shadow: none; }
+/* barva = stav oslovení */
+.bk-dot.none { background: var(--bk-none); }
+.bk-dot[class*='st-'] { background: var(--st); }
+.bk-dot.small { width: .55rem; height: .55rem; }
+.bk-dot.town.none { background: transparent; border-color: var(--bk-none); }
+.bk-dot.town[class*='st-'] { background: transparent; border-color: var(--st); }
+.bk-flag.none { color: var(--bk-none); }
 .bk-flag { display: inline-flex; width: 1.05rem; height: 1.05rem; flex-shrink: 0; color: var(--bk-idle); }
 .bk-flag svg { width: 100%; height: 100%; }
 .bk-flag.hot { color: var(--bk-hot); }
@@ -107,7 +120,7 @@
 .st-talks { --st: var(--st-talks); --st-ink: var(--st-talks-ink); }
 .st-booked { --st: var(--st-booked); --st-ink: var(--st-booked-ink); }
 .st-declined { --st: var(--st-declined); --st-ink: var(--st-declined-ink); }
-.bk-flag[class*='st-'], #bk-f-outreach[class*='st-'] { color: var(--st); }
+.bk-flag[class*='st-'] { color: var(--st); }
 .bk-tag {
     display: inline-block; padding: .05rem .45rem; border-radius: var(--radius);
     font-size: .68rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
@@ -133,7 +146,9 @@
 .bk-tabs .n { font-family: var(--font-body); font-size: .68rem; font-weight: 700; color: var(--rust); }
 .bk-results-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem 1.1rem; font-size: .8rem; color: var(--ink-60); }
 .bk-actions { display: flex; gap: .35rem; }
-.bk-stage-chips { padding: 0 1.1rem .6rem; }
+.bk-status { display: flex; align-items: baseline; gap: .6rem; padding: .6rem 1.1rem 0; }
+.bk-status .bk-label { flex-shrink: 0; }
+.bk-stage-chips { padding: 0; }
 
 .bk-list { list-style: none; margin: 0; padding: 0; }
 .bk-list > li { border-top: 1px solid var(--ink-15); }
