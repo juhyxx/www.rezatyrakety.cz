@@ -210,8 +210,8 @@
     const agoText = (iso) => relText(-daysAgo(iso));
 
     // ---------- stav ----------
-    // outreach: '' = vše, 'list' = na seznamu, 'none' = mimo seznam, nebo jeden stav ('todo', 'followup', …)
-    const DEFAULTS = { genres: [], contact: false, inactive: true, inView: false, drive: false, outreach: '', tab: 'clubs' };
+    // outreach: '' = vše, 'none' = nezpracované, nebo jeden stav ('todo', 'contacted', …)
+    const DEFAULTS = { genres: [], contact: false, inactive: true, drive: false, outreach: '', tab: 'clubs' };
     const state = { ...prefs.get(DEFAULTS), q: '' };
     const savePrefs = () => {
         const { q, ...p } = state;
@@ -298,18 +298,16 @@
 
     // ---------- oslovování: koho oslovit, kdy a jak jsme to udělali ----------
     const STAGES = [
-        ['followup', 'Připomenout'], // odvozené: osloveno, bez odpovědi FOLLOW_UP_DAYS dní
         ['todo', 'Oslovit'],
         ['contacted', 'Osloveno'],
-        ['talks', 'Jednáme'],
         ['booked', 'Domluveno'],
         ['declined', 'Teď ne'],
     ];
     const STAGE_LABEL = Object.fromEntries(STAGES);
     const STAGE_ORDER = Object.fromEntries(STAGES.map(([s], i) => [s, i]));
-    const OUTREACH_FILTERS = [['', 'Jakýkoli stav oslovení'], ['list', 'Na našem seznamu'], ['none', 'Nezpracované (mimo náš seznam)'], ...STAGES];
+    const OUTREACH_FILTERS = [['', 'Jakýkoli stav oslovení'], ['none', 'Nezpracované'], ...STAGES];
     const OUTREACH_FILTER_LABEL = Object.fromEntries(OUTREACH_FILTERS);
-    const STATUSES = ['todo', 'contacted', 'talks', 'booked', 'declined'];
+    const STATUSES = ['todo', 'contacted', 'booked', 'declined'];
     const METHODS = [
         ['email', 'E-mail'],
         ['phone', 'Telefonát'],
@@ -333,7 +331,6 @@
     function outreachOk(kind, item, f = state.outreach) {
         if (!f) return true;
         const stage = stageOf(recOf(kind, item));
-        if (f === 'list') return !!stage;
         if (f === 'none') return !stage;
         return stage === f;
     }
@@ -346,14 +343,7 @@
     }
     const latestLog = (rec) => (rec?.log || []).reduce((m, e) => (e.d > m ? e.d : m), '');
 
-    function stageOf(rec) {
-        if (!rec) return null;
-        if (rec.status === 'contacted') {
-            const last = lastReach(rec);
-            if (last && daysAgo(last.d) >= FOLLOW_UP_DAYS) return 'followup';
-        }
-        return rec.status;
-    }
+    const stageOf = (rec) => rec?.status || null;
     const tagHtml = (rec) => {
         const st = stageOf(rec);
         return st ? `<span class="bk-tag st-${st}">${esc(STAGE_LABEL[st])}</span>` : '';
@@ -488,7 +478,7 @@
     // ---------- mapa ----------
     const cssVar = (name) => getComputedStyle(root || document.documentElement).getPropertyValue(name).trim();
 
-    /** Barva = jen stav oslovení (šedá = nezpracované), velikost = jak živé místo je. */
+    /** Barva = jen stav oslovení (oranžová = nezpracované), velikost = jak živé místo je. */
     const statusColor = (kind, item) => {
         const stage = stageOf(recOf(kind, item));
         return cssVar(stage ? `--st-${stage}` : '--bk-none');
@@ -645,26 +635,23 @@
             if (STAGE_LABEL[state.outreach] && stage !== state.outreach) continue;
             (item ? rows : orphans).push({ key, kind, item, rec, stage });
         }
-        const since = (r) => lastReach(r.rec)?.d || '';
         const recent = (r) => latestLog(r.rec) || (r.rec.updated || '').slice(0, 10);
         rows.sort(
             (x, y) =>
                 STAGE_ORDER[x.stage] - STAGE_ORDER[y.stage] ||
-                (x.stage === 'followup'
-                    ? since(x).localeCompare(since(y))
-                    : x.stage === 'todo'
-                      ? TIER_RANK[y.item._a.tier] - TIER_RANK[x.item._a.tier] || y.item._a.score - x.item._a.score
-                      : recent(y).localeCompare(recent(x))),
+                (x.stage === 'todo'
+                    ? TIER_RANK[y.item._a.tier] - TIER_RANK[x.item._a.tier] || y.item._a.score - x.item._a.score
+                    : recent(y).localeCompare(recent(x))),
         );
         return { rows, orphans, counts };
     }
 
-    /** Stav oslovení jako čipy: v záložce Oslovení jen stavy, u klubů/festivalů/měst i Nezpracované a Na seznamu. */
+    /** Stav oslovení jako čipy: v záložce Oslovení jen stavy, u klubů/festivalů/měst i Nezpracované. */
     function renderStageChips(counts, { typeTab = false } = {}) {
         const pressed = (stage) => (stage ? state.outreach === stage : typeTab ? !state.outreach : !STAGE_LABEL[state.outreach]);
         const chip = (stage, label, n) =>
-            `<button type="button" class="chip bk-chip${n ? '' : ' empty'}${STAGE_LABEL[stage] ? ` st-chip st-${stage}` : ''}" data-stage="${stage}" aria-pressed="${pressed(stage)}">${esc(label)} <span class="n">${n || 0}</span></button>`;
-        const extra = typeTab ? chip('none', 'Nezpracované', counts.none) + chip('list', 'Na seznamu', counts.list) : '';
+            `<button type="button" class="chip bk-chip${n ? '' : ' zero'}${STAGE_LABEL[stage] || stage === 'none' ? ` st-chip st-${stage}` : ''}" data-stage="${stage}" aria-pressed="${pressed(stage)}">${esc(label)} <span class="n">${n || 0}</span></button>`;
+        const extra = typeTab ? chip('none', 'Nezpracované', counts.none) : '';
         $('#bk-stage-chips').innerHTML = chip('', 'Vše', counts.all) + extra + STAGES.map(([s, label]) => chip(s, label, counts[s])).join('');
     }
 
@@ -672,24 +659,21 @@
     function statusCounts(kind, q, inScope) {
         const visible = { club: clubVisible, festival: festVisible, town: townVisible }[kind];
         const items = { club: DATA.clubs, festival: DATA.festivals, town: DATA.towns }[kind];
-        const counts = { all: 0, none: 0, list: 0 };
+        const counts = { all: 0, none: 0 };
         for (const it of items) {
             if (!inScope(it) || !visible(it, q, '')) continue;
             if (kind === 'club' && it._a.tier === 'idle' && !isMarked('club', it)) continue; // jako počet v záložce
             counts.all++;
             const stage = stageOf(recOf(kind, it));
             if (!stage) counts.none++;
-            else {
-                counts.list++;
-                counts[stage] = (counts[stage] || 0) + 1;
-            }
+            else counts[stage] = (counts[stage] || 0) + 1;
         }
         return counts;
     }
 
     function renderOutreachList(q, all) {
         const out = outreachRows(q);
-        renderStageChips({ ...out.counts, all: all.all, none: all.none, list: out.counts.all }, { typeTab: true });
+        renderStageChips({ ...out.counts, all: all.all, none: all.none }, { typeTab: true });
         currentRows = out.rows.map((r) => [r.kind, r.item]);
         const n = out.rows.length + out.orphans.length;
         $('#bk-summary').textContent = !Object.keys(OUT).length
@@ -718,7 +702,7 @@
         const q = fold(state.q.trim());
 
         const bounds = map.getBounds();
-        const inScope = (it) => !!q || !state.inView || bounds.contains([it.lat, it.lng]);
+        const inScope = (it) => !!q || bounds.contains([it.lat, it.lng]); // seznam = to, co je vidět na mapě (hledání platí pro celou ČR)
         const byActivity = (x, y) =>
             TIER_RANK[y._a.tier] - TIER_RANK[x._a.tier] || y._a.score - x._a.score || (y._a.last || '').localeCompare(x._a.last || '') || x.name?.localeCompare(y.name, 'cs');
 
@@ -734,11 +718,11 @@
         $('#bk-n-fests').textContent = fests.length;
         $('#bk-n-out').textContent = activeClubs + fests.length + towns.length;
         $$('.bk-tabs button', root).forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === state.tab)));
-        const where = q ? 'pro hledaný text' : state.inView ? 've výřezu mapy' : 'v celé ČR';
+        const where = q ? 'pro hledaný text' : 've výřezu mapy';
         if (state.tab === 'outreach') {
-            const sum = { all: 0, none: 0, list: 0 };
+            const sum = { all: 0, none: 0 };
             for (const kind of ['club', 'festival', 'town']) for (const [k, n] of Object.entries(statusCounts(kind, q, inScope))) sum[k] = (sum[k] || 0) + n;
-            if (state.outreach === 'list' || STAGE_LABEL[state.outreach]) return renderOutreachList(q, sum);
+            if (STAGE_LABEL[state.outreach]) return renderOutreachList(q, sum);
             renderStageChips(sum, { typeTab: true });
             currentRows = [
                 ...clubs.filter((c) => c._a.tier !== 'idle' || isMarked('club', c)).map((c) => ['club', c]),
@@ -772,8 +756,8 @@
                 .filter(([tab, , n]) => tab !== state.tab && n)
                 .map(([tab, label, n]) => go(tab, `${label} (${n})`));
             if (state.tab !== 'outreach') elsewhere.push(go('outreach', 'všechny typy'));
-            html = `<li class="bk-empty">Nic tu není. ${elsewhere.length ? `Zkuste ${elsewhere.join(', ')}, nebo u` : 'U'}volněte filtry${state.inView ? ' či posuňte mapu' : ''}.</li>`;
-        } else if (currentRows.length > shown.length) html += `<li class="bk-more">…a dalších ${currentRows.length - shown.length}. ${state.inView ? 'Přibližte mapu' : 'Zužte filtry, nebo zapněte „Jen výřez mapy“'}.</li>`;
+            html = `<li class="bk-empty">Nic tu není. ${elsewhere.length ? `Zkuste ${elsewhere.join(', ')}, nebo u` : 'U'}volněte filtry či posuňte mapu.</li>`;
+        } else if (currentRows.length > shown.length) html += `<li class="bk-more">…a dalších ${currentRows.length - shown.length}. Přibližte mapu.</li>`;
         $('#bk-list').innerHTML = html;
     }
 
@@ -1148,13 +1132,12 @@
         const last = lastReach(rec);
         const log = [...(rec?.log || [])].sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id));
 
-        const chips = [['', 'Mimo seznam'], ...STATUSES.map((s) => [s, STAGE_LABEL[s]])]
-            .map(([s, label]) => `<button type="button" class="chip bk-chip ${s ? `st-chip st-${s}` : ''}" data-status="${s}" aria-pressed="${(rec?.status || '') === s}">${esc(label)}</button>`)
+        const chips = [['', 'Nezpracované'], ...STATUSES.map((s) => [s, STAGE_LABEL[s]])]
+            .map(([s, label]) => `<button type="button" class="chip bk-chip st-chip st-${s || 'none'}" data-status="${s}" aria-pressed="${(rec?.status || '') === s}">${esc(label)}</button>`)
             .join('');
 
         let hint = '';
-        if (stage === 'followup') hint = `<p class="bk-hint">Žádná odpověď ${daysAgo(last.d)} dní od posledního kontaktu (${esc(reachText(rec, { ago: false }))}). Čas připomenout se, nebo změnit stav.</p>`;
-        else if (!rec) hint = '<p class="bk-note">Označte <b>Oslovit</b> a místo se objeví na našem seznamu. Nebo rovnou zapište kontakt, až se ozvete.</p>';
+        if (!rec) hint = '<p class="bk-note">Označte <b>Oslovit</b> a místo se objeví na našem seznamu. Nebo rovnou zapište kontakt, až se ozvete.</p>';
         else if (rec.status === 'contacted' && last) {
             const left = FOLLOW_UP_DAYS - daysAgo(last.d);
             hint = `<p class="bk-note">Čekáme na odpověď. Připomenout se ${left > 0 ? `za ${n_(left, 'day')}` : 'teď'}, pokud se neozvou.</p>`;
@@ -1781,7 +1764,7 @@
     }
 
     function exportCsv() {
-        if (state.tab === 'outreach' && (state.outreach === 'list' || STAGE_LABEL[state.outreach])) return exportOutreachCsv();
+        if (state.tab === 'outreach' && STAGE_LABEL[state.outreach]) return exportOutreachCsv();
         if (state.tab === 'fests') return exportFestivalsCsv();
         const clubs = currentRows.filter(([kind]) => kind === 'club').map(([, c]) => c);
         const link = (c, ...types) => (c.links || []).find((l) => types.includes(l.type))?.url || '';
@@ -1845,7 +1828,6 @@ npm run push           # nahraje je sem</pre>
     function syncControls() {
         $('#bk-f-contact').checked = state.contact;
         $('#bk-f-inactive').checked = state.inactive;
-        $('#bk-f-inview').checked = state.inView;
         $('#bk-f-drive').checked = state.drive;
         // Zavřený výběr žánru musí i tak prozradit, že nějaký filtr platí.
         const gs = $('#bk-genre-sum');
@@ -1872,7 +1854,7 @@ npm run push           # nahraje je sem</pre>
         const q = fold(state.q.trim());
         const pts = [...DATA.clubs.filter((c) => clubVisible(c, q)), ...DATA.towns.filter((t) => townVisible(t, q)), ...DATA.festivals.filter((f) => festVisible(f, q))].map((it) => [it.lat, it.lng]);
         if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 13 });
-        else toast(`S aktuálními filtry nic ${state.outreach === 'list' ? 'na našem seznamu' : `ve stavu „${STAGE_LABEL[state.outreach]}“`}.`);
+        else toast(`S aktuálními filtry nic ve stavu „${STAGE_LABEL[state.outreach]}“.`);
     }
 
     function bindControls() {
@@ -1897,7 +1879,6 @@ npm run push           # nahraje je sem</pre>
             });
         onCheck('#bk-f-contact', 'contact');
         onCheck('#bk-f-inactive', 'inactive');
-        onCheck('#bk-f-inview', 'inView');
         $('#bk-f-drive').addEventListener('change', (e) => {
             state.drive = e.target.checked;
             savePrefs();
@@ -1909,7 +1890,7 @@ npm run push           # nahraje je sem</pre>
             if (!b) return;
             state.outreach = b.dataset.stage && state.outreach !== b.dataset.stage ? b.dataset.stage : '';
             refresh({ recalc: false });
-            // Místa na seznamu bývají po celé republice: ukázat je, ne jen výřez mapy.
+            // Místa v jednom stavu bývají po celé republice: ukázat je, ne jen výřez mapy.
             fitToOutreach();
         });
         let t;
@@ -2067,7 +2048,6 @@ npm run push           # nahraje je sem</pre>
                         <div class="bk-toggles">
                             <label class="check"><input type="checkbox" id="bk-f-contact"> Kluby s e-mailem nebo telefonem</label>
                             <label class="check"><input type="checkbox" id="bk-f-inactive"> Ukázat kluby bez akcí</label>
-                            <label class="check"><input type="checkbox" id="bk-f-inview"> Jen výřez mapy</label>
                             <label class="check"><input type="checkbox" id="bk-f-drive"> Dojezd autem z Plzně (1–4 h)</label>
                         </div>
                         <details class="bk-legend-wrap"><summary>Legenda</summary>
@@ -2088,7 +2068,7 @@ npm run push           # nahraje je sem</pre>
                             <button type="button" role="tab" data-tab="towns" title="Podniky bez profilu klubu">Další <span class="n" id="bk-n-towns"></span></button>
                             <button type="button" role="tab" data-tab="outreach" title="Kluby, festivaly i další podniky dohromady">Vše <span class="n" id="bk-n-out"></span></button>
                         </div>
-                        <div class="bk-status"><span class="bk-label">Stav</span><div class="chips bk-stage-chips" id="bk-stage-chips" role="group" aria-label="Filtr podle stavu"></div></div>
+                        <div class="bk-status"><div class="chips bk-stage-chips" id="bk-stage-chips" role="group" aria-label="Filtr podle stavu"></div></div>
                         <div class="bk-results-bar">
                             <span id="bk-summary"></span>
                             <div class="bk-actions">

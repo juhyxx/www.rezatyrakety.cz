@@ -11,16 +11,12 @@
     --bk-old: #A88B62;
     --bk-idle: #8C8279;
     --bk-town: #6E4A7E;
-    --bk-none: #8C8279; /* nezpracované: neutrální šedá, barvu mají jen stavy */
+    --bk-none: #D9822B; /* nezpracované: oranžová */
     /* stavy oslovení: výplň + text na ní */
     --st-todo: #943616;
     --st-todo-ink: #F3ECE3;
-    --st-followup: #D9822B;
-    --st-followup-ink: #0A0807;
     --st-contacted: #2F6F8F;
     --st-contacted-ink: #F3ECE3;
-    --st-talks: #6E4A7E;
-    --st-talks-ink: #F3ECE3;
     --st-booked: #3F6B3A;
     --st-booked-ink: #F3ECE3;
     --st-declined: #B5A794;
@@ -81,7 +77,7 @@
 .bk .chip.focus { border-color: var(--rust); color: var(--rust); }
 .bk .chip.focus[aria-pressed='true'] { background: var(--rust); color: var(--cream); }
 .bk .chip .n { font-variant-numeric: tabular-nums; }
-.bk .chip.empty:not([aria-pressed='true']) { opacity: .45; }
+.bk .chip.zero:not([aria-pressed='true']) { opacity: .45; }
 
 .bk-legend-wrap summary { cursor: pointer; font-size: .8rem; font-weight: 600; color: var(--ink-60); }
 .bk-legend { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .25rem .75rem; font-size: .78rem; }
@@ -114,10 +110,9 @@
 .bk-fest-icon svg { width: 100%; height: 100%; display: block; filter: drop-shadow(1px 1px 0 rgba(10, 8, 7, .35)); }
 
 /* stavy oslovení: štítky, čipy, vlajky */
+.st-none { --st: var(--bk-none); --st-ink: #0A0807; }
 .st-todo { --st: var(--st-todo); --st-ink: var(--st-todo-ink); }
-.st-followup { --st: var(--st-followup); --st-ink: var(--st-followup-ink); }
 .st-contacted { --st: var(--st-contacted); --st-ink: var(--st-contacted-ink); }
-.st-talks { --st: var(--st-talks); --st-ink: var(--st-talks-ink); }
 .st-booked { --st: var(--st-booked); --st-ink: var(--st-booked-ink); }
 .st-declined { --st: var(--st-declined); --st-ink: var(--st-declined-ink); }
 .bk-flag[class*='st-'] { color: var(--st); }
@@ -147,8 +142,10 @@
 .bk-results-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem 1.1rem; font-size: .8rem; color: var(--ink-60); }
 .bk-actions { display: flex; gap: .35rem; }
 .bk-status { display: flex; align-items: baseline; gap: .6rem; padding: .6rem 1.1rem 0; }
-.bk-status .bk-label { flex-shrink: 0; }
 .bk-stage-chips { padding: 0; }
+/* Počty mají pevnou šířku: čipy se při změně čísel (výřez mapy, výběr) neposouvají ani nezalamují jinak. */
+.bk-stage-chips .chip .n { display: inline-block; min-width: 3ch; text-align: left; }
+.bk-stage-chips .chip:is([data-stage=''], [data-stage='none']) .n { min-width: 4ch; }
 
 .bk-list { list-style: none; margin: 0; padding: 0; }
 .bk-list > li { border-top: 1px solid var(--ink-15); }
@@ -203,7 +200,6 @@
 .bk-note { font-size: .82rem; color: var(--ink-60); margin: .35rem 0 0; }
 .bk-note.bk-ink { color: var(--black); }
 .bk-note code, .bk-import code { font-size: .8em; background: var(--ink-08); padding: 0 .25em; border-radius: 3px; }
-.bk-hint { margin: .5rem 0 0; padding: .45rem .65rem; border-left: 4px solid var(--st-followup); background: rgba(217, 130, 43, .15); font-size: .85rem; }
 .bk-linkrow { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .55rem; font-size: .85rem; align-items: center; }
 .bk-linkrow a { color: var(--rust); }
 .bk-linkrow a.btn { color: inherit; }
@@ -244,7 +240,7 @@
 .bk-status-chips { margin: .5rem 0 .2rem; }
 .bk-log { list-style: none; margin: .7rem 0 .4rem; padding: 0; display: grid; gap: .45rem; }
 .bk-log-entry { border-left: 3px solid var(--black); padding: .2rem 0 .2rem .6rem; }
-.bk-log-entry.reply { border-left-color: var(--st-talks); }
+.bk-log-entry.reply { border-left-color: #6E4A7E; }
 .bk-log-head { display: flex; align-items: baseline; gap: .5rem; font-size: .84rem; }
 .bk-log-head b { white-space: nowrap; }
 .bk-log-how { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

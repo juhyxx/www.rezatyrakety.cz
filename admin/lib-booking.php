@@ -9,7 +9,7 @@
 declare(strict_types=1);
 
 const BOOKING_KINDS = ['club', 'festival', 'town'];
-const BOOKING_STATUSES = ['todo', 'contacted', 'talks', 'booked', 'declined'];
+const BOOKING_STATUSES = ['todo', 'contacted', 'booked', 'declined'];
 const BOOKING_METHODS = ['email', 'phone', 'message', 'facebook', 'instagram', 'form', 'person', 'other', 'reply'];
 const BOOKING_PUSH_MAX_PLACES = 500;
 
@@ -84,7 +84,7 @@ function booking_snapshot(string $key): array
 function booking_record_out(array $r, array $log = []): array
 {
     return [
-        'status' => $r['status'],
+        'status' => $r['status'] === 'talks' ? 'contacted' : $r['status'], // „Jednáme“ zrušeno (migrace 012)
         'name' => $r['name'],
         'city' => $r['city'],
         'start' => $r['start'],
@@ -236,11 +236,7 @@ function a_booking_log_add(): array
     q('INSERT INTO booking_contacts (id, place_key, d, how, who, note, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, NOW(), ?)',
         [booking_contact_id(), $key, $d, $how, $who ?: null, $note ?: null, booking_user()]);
     // Stav jen dopředu, nikdy zpět (odpověď nevrátí „Domluveno“).
-    if ($how === 'reply') {
-        q("UPDATE booking_outreach SET status = 'talks' WHERE place_key = ? AND status IN ('todo', 'contacted')", [$key]);
-    } else {
-        q("UPDATE booking_outreach SET status = 'contacted' WHERE place_key = ? AND status = 'todo'", [$key]);
-    }
+    q("UPDATE booking_outreach SET status = 'contacted' WHERE place_key = ? AND status = 'todo'", [$key]);
     booking_touch($key);
     return ['key' => $key, 'record' => booking_record($key)];
 }
@@ -507,7 +503,7 @@ function a_push_outreach(): array
             $stats['skipped']++;
             continue;
         }
-        $status = in_array($r['status'] ?? '', BOOKING_STATUSES, true) ? $r['status'] : 'todo';
+        $status = ($r['status'] ?? '') === 'talks' ? 'contacted' : (in_array($r['status'] ?? '', BOOKING_STATUSES, true) ? $r['status'] : 'todo');
         $updated = preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/', (string)($r['updated'] ?? ''))
             ? str_replace('T', ' ', substr($r['updated'], 0, 19)) : date('Y-m-d H:i:s');
         q('INSERT IGNORE INTO booking_outreach (place_key, status, name, city, start, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
