@@ -236,6 +236,7 @@
     let currentRows = [];
     let listScroll = 0;
     let offerToast = null;
+    let ctxMenu = null; // kontextové menu (pravé tlačítko) nad bodem na mapě nebo řádkem seznamu
 
     // ---------- aktivita ----------
     function genreOk(g) {
@@ -541,6 +542,7 @@
             L.circleMarker([it.lat, it.lng], markerStyle(kind, it._a, it))
                 .bindTooltip(() => tooltipHtml(kind, it), { direction: 'top', offset: [0, -6] })
                 .on('click', () => select(kind, it, { pan: false }))
+                .on('contextmenu', (e) => onMarkerContext(e, kind, it))
                 .addTo(markerLayer);
         }
         const panel = cssVar('--bk-panel');
@@ -563,6 +565,7 @@
             })
                 .bindTooltip(() => tooltipHtml('festival', f), { direction: 'top', offset: [0, -size * 0.7] })
                 .on('click', () => select('festival', f, { pan: false }))
+                .on('contextmenu', (e) => onMarkerContext(e, 'festival', f))
                 .addTo(markerLayer);
         }
         drawSelectionRing();
@@ -1680,6 +1683,88 @@
         setTimeout(() => el === offerToast && hideOffer(), 180_000);
     }
 
+    // ---------- kontextové menu: stav oslovení pravým tlačítkem na mapě i v seznamu ----------
+    function hideCtx({ restoreFocus = false } = {}) {
+        if (!ctxMenu) return;
+        const { el, returnTo } = ctxMenu;
+        ctxMenu = null;
+        el.remove();
+        document.removeEventListener('pointerdown', onCtxOutside, true);
+        window.removeEventListener('scroll', onCtxScroll, true);
+        window.removeEventListener('resize', onCtxScroll);
+        window.removeEventListener('blur', onCtxScroll);
+        if (restoreFocus && returnTo?.isConnected) returnTo.focus();
+    }
+    const onCtxOutside = (e) => ctxMenu && !ctxMenu.el.contains(e.target) && hideCtx();
+    const onCtxScroll = (e) => ctxMenu && !(e?.target instanceof Node && ctxMenu.el.contains(e.target)) && hideCtx();
+
+    function showCtx(x, y, kind, item, returnTo = null) {
+        hideCtx();
+        const current = recOf(kind, item)?.status || '';
+        const el = document.createElement('div');
+        el.className = 'bk-ctx';
+        el.setAttribute('role', 'menu');
+        el.setAttribute('aria-label', 'Oslovení');
+        const title = kind === 'town' ? item.city : item.name;
+        el.innerHTML = `
+            <div class="bk-ctx-head">${esc(title)}<small>Oslovení</small></div>
+            ${[['', 'Nezpracované'], ...STATUSES.map((s) => [s, STAGE_LABEL[s]])]
+                .map(
+                    ([s, label]) =>
+                        `<button type="button" role="menuitemradio" class="bk-ctx-item st-${s || 'none'}" data-ctx-status="${s}" aria-checked="${current === s}"><span class="bk-ctx-dot"></span>${esc(label)}</button>`,
+                )
+                .join('')}
+            <div class="bk-ctx-sep" role="separator"></div>
+            <button type="button" role="menuitem" class="bk-ctx-item" data-ctx-open>Otevřít detail</button>`;
+        el.addEventListener('click', (e) => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            hideCtx();
+            if ('ctxOpen' in b.dataset) return select(kind, item);
+            const status = b.dataset.ctxStatus;
+            if (status === current) return;
+            setStatus(kind, item, status)
+                .then(() => {
+                    if (recOf(kind, item)?.status === status || (!status && !recOf(kind, item))) toast(status ? `${title}: ${STAGE_LABEL[status]}` : `${title}: odebráno ze seznamu`);
+                })
+                .catch(() => {});
+        });
+        el.addEventListener('contextmenu', (e) => e.preventDefault());
+        el.addEventListener('keydown', (e) => {
+            const items = $$('button', el);
+            const i = items.indexOf(document.activeElement);
+            if (e.key === 'Escape' || e.key === 'Tab') {
+                e.preventDefault();
+                e.stopPropagation(); // Escape nesmí zavřít i detail
+                hideCtx({ restoreFocus: true });
+            } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+            } else if (e.key === 'Home' || e.key === 'End') {
+                e.preventDefault();
+                items[e.key === 'Home' ? 0 : items.length - 1].focus();
+            }
+        });
+        document.body.append(el);
+        // CSP nepovoluje inline style: pozice přes CSSOM, menu se nesmí vejít mimo okno
+        const r = el.getBoundingClientRect();
+        el.style.left = `${Math.max(4, Math.min(x, window.innerWidth - r.width - 4))}px`;
+        el.style.top = `${Math.max(4, y + r.height > window.innerHeight - 4 ? y - r.height : y)}px`;
+        ctxMenu = { el, returnTo };
+        document.addEventListener('pointerdown', onCtxOutside, true);
+        window.addEventListener('scroll', onCtxScroll, true);
+        window.addEventListener('resize', onCtxScroll);
+        window.addEventListener('blur', onCtxScroll);
+        (el.querySelector('[aria-checked="true"]') || el.querySelector('button')).focus({ preventScroll: true });
+    }
+
+    function onMarkerContext(e, kind, item) {
+        L.DomEvent.preventDefault(e.originalEvent);
+        L.DomEvent.stopPropagation(e);
+        e.target.closeTooltip();
+        showCtx(e.originalEvent.clientX, e.originalEvent.clientY, kind, item);
+    }
+
     /** Po kliknutí na e-mail nebo telefon (nebo zkopírování adresy) nabídne zapsat kontakt. */
     function offerLog(how, to) {
         const { kind, item } = selected;
@@ -1918,6 +2003,16 @@ npm run push           # nahraje je sem</pre>
             const [kind, item] = currentRows[Number(b.dataset.i)];
             select(kind, item);
         });
+        $('#bk-list').addEventListener('contextmenu', (e) => {
+            const b = e.target.closest('.bk-row');
+            if (!b) return;
+            e.preventDefault();
+            const [kind, item] = currentRows[Number(b.dataset.i)];
+            // Z klávesnice (klávesa Menu, Shift+F10) nemá událost polohu myši: menu pod řádkem.
+            const r = b.getBoundingClientRect();
+            const mouse = e.button === 2 && (e.clientX || e.clientY);
+            showCtx(mouse ? e.clientX : r.left + 24, mouse ? e.clientY : r.bottom, kind, item, b);
+        });
         $('#bk-csv').addEventListener('click', exportCsv);
         $('#bk-copy').addEventListener('click', copyEmails);
         $('#bk-import').addEventListener('click', openImport);
@@ -2135,6 +2230,7 @@ npm run push           # nahraje je sem</pre>
         map.on('moveend', () => {
             if (!selected) renderList();
         });
+        map.on('movestart zoomstart', () => hideCtx());
         selectFromHash();
         ourClubs(); // načíst dopředu pro kartu „Náš klub“
         return unmount;
@@ -2157,6 +2253,7 @@ npm run push           # nahraje je sem</pre>
 
     function unmount() {
         hideOffer();
+        hideCtx();
         window.removeEventListener('resize', setTopbarHeight);
         document.removeEventListener('keydown', onKey);
         if (map) map.remove();

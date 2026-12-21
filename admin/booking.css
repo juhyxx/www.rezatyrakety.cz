@@ -356,3 +356,30 @@
 .bk-drive-legend i.b2 { background: rgba(10, 8, 7, .27); }
 .bk-drive-legend i.b3 { background: rgba(10, 8, 7, .4); }
 .bk-drive-legend i.b4 { background: rgba(10, 8, 7, .55); }
+
+/* ---------- kontextové menu (pravé tlačítko na bodu mapy / řádku seznamu) ---------- */
+.bk-ctx {
+    position: fixed; z-index: 1000; min-width: 11rem; max-width: 18rem;
+    display: flex; flex-direction: column; padding: .3rem;
+    background: var(--cream); color: var(--black);
+    border: 1.5px solid var(--black); border-radius: var(--radius);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
+    font-size: .88rem; animation: toast-in .12s ease-out;
+}
+.bk-ctx-head {
+    display: flex; flex-direction: column; padding: .3rem .55rem .4rem; font-weight: 700;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    border-bottom: 1px solid var(--ink-15); margin-bottom: .25rem;
+}
+.bk-ctx-head small { font-weight: 600; font-size: .68rem; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-60); }
+.bk-ctx-item {
+    display: flex; align-items: center; gap: .5rem; width: 100%; text-align: left;
+    padding: .38rem .55rem; border: 0; border-radius: calc(var(--radius) - 2px);
+    background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.bk-ctx-item:hover, .bk-ctx-item:focus-visible { background: var(--ink-15); outline: none; }
+.bk-ctx-dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--st); flex-shrink: 0; }
+.bk-ctx-item[aria-checked='true'] { background: var(--st); color: var(--st-ink); font-weight: 700; }
+.bk-ctx-item[aria-checked='true'] .bk-ctx-dot { background: var(--st-ink); }
+.bk-ctx-item[aria-checked='true']::after { content: '✓'; margin-left: auto; }
+.bk-ctx-sep { height: 1px; background: var(--ink-15); margin: .25rem .2rem; }
