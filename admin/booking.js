@@ -399,6 +399,16 @@
         refresh({ recalc: false });
     }
 
+    /** Festival, do kterého se při importu sloučil zápis s tímhle id (ids zápisů zůstávají v gigs). */
+    const mergedInto = (kind, id) =>
+        kind === 'festival' && !INDEX.festival.get(id) ? DATA.festivals.find((f) => f.gigs.some((g) => String(g.id) === id)) : undefined;
+    /** Zbylý záznam sloučeného festivalu, který je na seznamu i pod novým id a sám nic neříká: neukazovat dvakrát. */
+    function isLeftover(kind, id, rec) {
+        if (rec.status !== 'todo' || rec.log?.length || rec.mailTo || rec.mailSkip) return false;
+        const f = mergedInto(kind, id);
+        return !!f && !!OUT[keyOf('festival', f)];
+    }
+
     /** Po novém importu: festivaly, které dostaly jiné id, se přesunou i s historií. */
     async function relinkOutreach() {
         for (const [key, rec] of Object.entries(OUT)) {
@@ -406,7 +416,7 @@
             if (kind !== 'festival' || INDEX.festival.get(id) || !rec.name) continue;
             const name = fold(rec.name);
             const year = rec.start?.slice(0, 4);
-            const f = DATA.festivals.find((x) => fold(x.name) === name && x.city === rec.city && (!year || x.start.startsWith(year)));
+            const f = mergedInto(kind, id) || DATA.festivals.find((x) => fold(x.name) === name && x.city === rec.city && (!year || x.start.startsWith(year)));
             const to = f && keyOf('festival', f);
             if (!f || OUT[to]) continue;
             try {
@@ -638,6 +648,7 @@
         for (const [key, rec] of Object.entries(OUT)) {
             const [kind, id] = splitKey(key);
             const item = INDEX[kind]?.get(id);
+            if (isLeftover(kind, id, rec)) continue;
             const stage = stageOf(rec);
             const text = fold(`${rec.name || ''} ${rec.city || ''} ${(rec.log || []).map((e) => `${e.to || ''} ${e.note || ''}`).join(' ')}`);
             if (q && !text.includes(q)) continue;
@@ -2348,6 +2359,7 @@ npm run push           # nahraje je sem</pre>
             if (rec.status !== 'todo') continue;
             const [kind, id] = splitKey(key);
             const item = INDEX?.[kind]?.get(id) || null;
+            if (isLeftover(kind, id, rec)) continue;
             const name = rec.name || (item && (item.name || item.city)) || key;
             if (rec.mailSkip) {
                 skipped.push({ key, kind, rec, name });

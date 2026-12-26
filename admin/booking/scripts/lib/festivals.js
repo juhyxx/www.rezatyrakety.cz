@@ -38,12 +38,18 @@ function nameTokens(name) {
 }
 
 // Czech inflects names ("Festival" / "na Festivalu"), so long tokens match by prefix.
+// "Mlokfest" and "Mlok Fest" are one festival ("fest" on its own is generic and dropped).
+const GENRE_WORD = new Set(['rock', 'punk', 'metal', 'jazz', 'folk', 'blues', 'country', 'beer', 'pivo']);
+const isGlued = (x, y) => y.length >= 4 && (x === `${y}fest` || x === `${y}festival`);
 const tokenMatch = (x, y) => x === y || (Math.min(x.length, y.length) >= 5 && (x.startsWith(y) || y.startsWith(x)));
 
 function similar(a, b) {
   if (!a.size || !b.size) return false;
+  // A lone "Rockfest" says too little to match every "Rock …"; it needs another word to agree on.
+  const short = Math.min(a.size, b.size) === 1;
+  const glued = (x, y) => isGlued(x, y) && !(short && GENRE_WORD.has(y));
   let common = 0;
-  for (const t of a) for (const u of b) if (tokenMatch(t, u)) { common++; break; }
+  for (const t of a) for (const u of b) if (tokenMatch(t, u) || glued(t, u) || glued(u, t)) { common++; break; }
   return common / Math.min(a.size, b.size) >= 0.6;
 }
 
