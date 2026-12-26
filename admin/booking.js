@@ -56,6 +56,7 @@
 
     const ICONS = {
         mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+        mailOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6M3 22 21 2"/></svg>',
         phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
         web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>',
     };
@@ -443,6 +444,13 @@
         const s = scrapedEmailsOf(kind, it);
         return own ? [own, ...s.filter((e) => e !== own)] : s;
     };
+    /** Ikona v seznamu: známe nějaký e-mail (zadaný, opravený, ze scraperu, nebo dohledaný)? */
+    function mailIcon(kind, it) {
+        const rec = recOf(kind, it);
+        const email = rec?.mailTo || emailsOf(kind, it)[0] || rec?.found?.emails?.[0]?.email;
+        const label = email ? `Má e-mail: ${email}` : 'Bez e-mailu';
+        return `<span class="${email ? 'on' : ''}" role="img" title="${esc(label)}" aria-label="${esc(label)}">${email ? ICONS.mail : ICONS.mailOff}</span>`;
+    }
 
     function logText(rec) {
         return [...(rec?.log || [])]
@@ -606,8 +614,8 @@
         const rec = recOf(kind, item);
         const icons = [];
         if (LINKS[keyOf(kind, item)]) icons.push('<span class="bk-tag bk-ours" title="Propojeno s naším klubem">náš</span>');
+        icons.push(mailIcon(kind, item));
         if (kind === 'club' && !outreachView) {
-            icons.push(`<span class="${item.emails ? 'on' : ''}" title="${item.emails ? 'Má e-mail' : 'Bez e-mailu'}">${ICONS.mail}</span>`);
             icons.push(`<span class="${item.phones ? 'on' : ''}" title="${item.phones ? 'Má telefon' : 'Bez telefonu'}">${ICONS.phone}</span>`);
         }
         if (rec) icons.push(tagHtml(rec));

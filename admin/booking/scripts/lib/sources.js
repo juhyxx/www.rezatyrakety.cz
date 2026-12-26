@@ -24,6 +24,17 @@ export function canonicalTown(city) {
   const m = /^(Praha|Plzeň|Brno|Ostrava|Liberec|Olomouc|Pardubice|Hradec Králové|České Budějovice|Ústí nad Labem)(?=$|[\s,-]+(\d|[IVXL]+\b|[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]))/.exec(t);
   return m ? m[1] : t;
 }
+/**
+ * Bandzone names several villages just "Dolany" and tells them apart only by cityId.
+ * Hand-checked ids whose plain name geocodes to the wrong namesake.
+ */
+const BZ_TOWN_FIXES = {
+  990: 'Dolany u Klatov', // Motosraz Dolany (koupaliště); not Dolany near Kladno
+};
+function fixBzTown(g) {
+  const city = BZ_TOWN_FIXES[g.venue.cityId ?? g.cityId];
+  return city ? { ...g, city, venue: { ...g.venue, city } } : g;
+}
 /** "Sao Paulo (BRA)", "Dresden (D)" */
 export const isAbroad = (city) => /\((?!CZ\b)[A-Z]{1,3}\)\s*$/.test(city || '');
 export const townKeyOf = (city) => fold(canonicalTown(city));
@@ -196,7 +207,7 @@ export async function loadAllGigs() {
     g.genres = [...new Set([...g.genres, ...fromBands])];
   }
 
-  const all = [...bz.gigs.map((g) => ({ ...g, src: 'bz' })), ...external];
+  const all = [...bz.gigs.map((g) => ({ ...fixBzTown(g), src: 'bz' })), ...external];
   for (const g of all) {
     const text = fold([g.name, g.altText, ...g.bands.map((b) => b.genre || '')].join(' '));
     if (ALT_RE.test(text) && !g.genres.includes(ALT_GENRE)) g.genres = [ALT_GENRE, ...g.genres];
