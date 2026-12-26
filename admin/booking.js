@@ -2315,6 +2315,16 @@ npm run push           # nahraje je sem</pre>
         return { to: '', src: '' };
     }
 
+    /** Holá adresa z návrhu (stejné pořadí jako suggestionOf). */
+    const suggestedEmail = (rec, item, kind) => rec.found?.emails?.[0]?.email || (item && emailsOf(kind, item)[0]) || '';
+
+    /** Hledání kontaktu na Googlu: ten na rozdíl od scraperů vidí i facebookové stránky akcí. */
+    function googleUrl(rec, item, kind, name) {
+        const city = rec.city || item?.city || '';
+        const q = [cleanName(name), fold(name).includes(fold(city)) ? '' : city, kind === 'festival' ? 'pořadatel' : '', 'kontakt e-mail'].filter(Boolean).join(' ');
+        return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+    }
+
     function suggestionOf(rec, item, kind) {
         const any = rec.found?.emails?.[0];
         if (any) return `${any.email} (${any.type || 'dohledaná'})`;
@@ -2346,7 +2356,7 @@ npm run push           # nahraje je sem</pre>
             const { to, src } = recipientOf(key, rec);
             const kde = kdeOf(kind, rec, item);
             const fill = (s) => s.replaceAll('{{kde}}', kde).replaceAll('{{name}}', name);
-            const entry = { key, kind, rec, item, name, to, src, kde, hint: to ? '' : suggestionOf(rec, item, kind), subject: fill(TEMPLATE.subject), body: fill(TEMPLATE.body) };
+            const entry = { key, kind, rec, item, name, to, src, kde, hint: to ? '' : suggestionOf(rec, item, kind), suggest: to ? '' : suggestedEmail(rec, item, kind), google: to ? '' : googleUrl(rec, item, kind, name), subject: fill(TEMPLATE.subject), body: fill(TEMPLATE.body) };
             (to ? mails : missing).push(entry);
         }
         const byName = (a, b) => a.name.localeCompare(b.name, 'cs');
@@ -2395,7 +2405,7 @@ npm run push           # nahraje je sem</pre>
                                     </div>
                                 </div>
                             </details></li>`).join('')}</ul>` : '<p class="empty">Nikdo ve stavu „Oslovit“ s e-mailovou adresou.</p>'}
-                        ${missing.length ? `<h3 class="bk-mail-h3">Bez adresy (${missing.length})</h3><ul class="bk-mails bk-mails-plain">${missing.map((m) => `<li><span class="bk-mail-main"><b>${esc(m.name)}</b>${m.hint ? `<span class="bk-meta">návrh: ${esc(m.hint)}</span>` : ''}</span><button type="button" class="btn btn-ghost btn-sm" data-edit="${esc(m.key)}">Zadat adresu…</button></li>`).join('')}</ul>` : ''}
+                        ${missing.length ? `<h3 class="bk-mail-h3">Bez adresy (${missing.length})</h3><ul class="bk-mails bk-mails-plain">${missing.map((m) => `<li><span class="bk-mail-main">${m.item ? `<a class="bk-link" href="#/booking/${m.kind}/${encodeURIComponent(m.item.id)}" title="Otevřít v bookingu"><b>${esc(m.name)}</b></a>` : `<b>${esc(m.name)}</b>`}${m.hint ? `<span class="bk-meta">návrh: ${esc(m.hint)}</span>` : ''}</span><span class="bk-mail-acts"><a class="btn btn-ghost btn-sm" href="${esc(m.google)}" target="_blank" rel="noopener">Google</a>${m.suggest ? `<button type="button" class="btn btn-ghost btn-sm" data-use="${esc(m.key)}" title="Použít ${esc(m.suggest)}">Použít návrh</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" data-edit="${esc(m.key)}">Zadat adresu…</button></span></li>`).join('')}</ul>` : ''}
                         ${skipped.length ? `<h3 class="bk-mail-h3">Vynechané (${skipped.length})</h3><ul class="bk-mails bk-mails-plain">${skipped.map((m) => `<li><span class="bk-mail-main"><b>${esc(m.name)}</b><span class="bk-meta">${esc(m.rec.mailSkip)}</span></span><button type="button" class="btn btn-ghost btn-sm" data-edit="${esc(m.key)}">Upravit…</button></li>`).join('')}</ul>` : ''}
                     </section>
                 </div>`;
@@ -2436,6 +2446,20 @@ npm run push           # nahraje je sem</pre>
                     mails = draw();
                 } catch {
                     sent.disabled = false;
+                }
+                return;
+            }
+            const use = t.closest('[data-use]');
+            if (use) {
+                const m = buildMails().missing.find((x) => x.key === use.dataset.use);
+                if (!m?.suggest) return;
+                use.disabled = true;
+                try {
+                    await recCall('booking_mail_set', { key: m.key, mailTo: m.suggest, mailKde: m.rec.mailKde || '', mailSkip: m.rec.mailSkip || '' });
+                    toast(`${m.name}: ${m.suggest}`);
+                    mails = draw();
+                } catch {
+                    use.disabled = false;
                 }
                 return;
             }

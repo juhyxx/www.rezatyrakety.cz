@@ -301,7 +301,9 @@
 .bk-mail-preview { background: var(--cream-hi); border: 1px solid var(--ink-15); border-radius: var(--radius); padding: .2rem 1rem; margin-top: .5rem; font-size: .9rem; }
 .bk-mail-preview a { color: var(--rust); }
 .bk-mail-h3 { font-family: var(--font-body); font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-60); margin: 1.4rem 0 0; }
-.bk-mails-plain > li { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; }
+.bk-mails-plain > li { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .75rem; padding: .5rem 0; }
+.bk-mails-plain .bk-mail-main { flex-basis: 14rem; }
+.bk-mails-plain .bk-mail-acts { flex-wrap: wrap; }
 
 /* ---------- e-mail místa ---------- */
 .bk-email-main { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; font-weight: 600; word-break: break-all; }
