@@ -288,6 +288,10 @@
 .bk-mail-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
 @media (max-width: 1000px) { .bk-mail-grid { grid-template-columns: 1fr; } }
 .bk-mail-grid textarea { min-height: 22rem; font-size: .9rem; line-height: 1.45; }
+.bk-mail-grid textarea.bk-fb-tpl { min-height: 12rem; }
+.bk-mail-col { min-width: 0; }
+#em-fb { scroll-margin-top: 5rem; }
+.bk-fb-ico { width: 1.1em; height: 1.1em; flex: none; vertical-align: -.18em; }
 .bk-mails { list-style: none; margin: .8rem 0 0; padding: 0; }
 .bk-mails > li { border-top: 1px solid var(--ink-15); }
 .bk-mails summary { display: flex; align-items: center; gap: .75rem; padding: .6rem 0; cursor: pointer; list-style: none; }

@@ -4,7 +4,7 @@
  * nahraná přes `npm run push`), náš seznam k oslovení s historií kontaktů, e-maily podle
  * šablony a propojení s našimi kluby a koncerty.
  *
- * Načítá ho admin.js až při otevření #/booking nebo #/emaily. Používá jeho globální funkce
+ * Načítá ho admin.js až při otevření #/booking nebo #/messaging. Používá jeho globální funkce
  * api(), toast(), modal, field(), openClub(), openConcert(), loadClubs(), invalidate().
  * Vše je uvnitř IIFE: admin.js má na nejvyšší úrovni vlastní const $, esc…
  */
@@ -57,6 +57,7 @@
     const ICONS = {
         mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
         mailOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6M3 22 21 2"/></svg>',
+        fb: '<svg class="bk-fb-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1877f2"/><path d="M13.2 23v-8.3h2.8l.5-3.3h-3.3V9.300c0-1 .5-1.800 1.900-1.800h1.500V4.700c-.3 0-1.200-.2-2.300-.2-2.700 0-4.300 1.600-4.300 4.400v2.500H7.100v3.3H10V23z" fill="#fff"/></svg>',
         phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
         web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>',
     };
@@ -223,7 +224,7 @@
     let INDEX = null; // { club: Map(id → club), festival: …, town: … }
     let OUT = {}; // "druh:id" → záznam (stav, historie, e-mailové výjimky)
     let LINKS = {}; // "druh:id" → clubs.id
-    let TEMPLATE = { subject: '', body: '' };
+    let TEMPLATE = { subject: '', body: '', fb: '' };
     let TOKEN_SET = false;
     let EMAILS = {}; // "druh:id" → { email, at, by }: ručně opravené e-maily
     let NO_MATCH = new Set(); // naše kluby (clubs.id) bez protějšku ve scrapovaných datech
@@ -443,6 +444,7 @@
                   : [...item.venues.map((v) => v.name), ...gigEmails(townGigs(item))];
         const found = recOf(kind, item)?.found;
         for (const e of found?.emails || []) opts.unshift(e.email);
+        opts.push(facebookOf(kind, item, recOf(kind, item))?.url);
         return [...new Set(opts.filter(Boolean))];
     }
 
@@ -458,9 +460,74 @@
     function mailIcon(kind, it) {
         const rec = recOf(kind, it);
         const email = rec?.mailTo || emailsOf(kind, it)[0] || rec?.found?.emails?.[0]?.email;
+        if (!email && facebookOf(kind, it, rec)) {
+            const fbLabel = 'Bez e-mailu, má Facebook';
+            return `<span class="on" role="img" title="${fbLabel}" aria-label="${fbLabel}">${ICONS.fb}</span>`;
+        }
         const label = email ? `Má e-mail: ${email}` : 'Bez e-mailu';
         return `<span class="${email ? 'on' : ''}" role="img" title="${esc(label)}" aria-label="${esc(label)}">${email ? ICONS.mail : ICONS.mailOff}</span>`;
     }
+
+    // ---------- Facebook: kam psát, když není e-mail ----------
+    const isFacebook = (u) => /^https?:\/\/([a-z0-9-]+\.)*(facebook\.com|fb\.com|fb\.me|m\.me)\/./i.test(u || '');
+    // Portály s přehledem akcí: u dohledaných kontaktů bývají jako zdroj, akci ale nepořádají.
+    const FB_NOT_ORGANISER = /facebook\.com\/(plzenskahudba|bandzone\.cz|kudyznudy\.cz)\/?([?#]|$)/i;
+
+    /**
+     * Druh odkazu a adresa, která se má otevřít. Stránka nebo profil → rovnou okno zprávy (m.me),
+     * událost a skupina zprávy nepřijímají → otevře se odkaz a píše se tomu, kdo ji pořádá.
+     */
+    function facebookTarget(url) {
+        let u;
+        try {
+            u = new URL(url);
+        } catch {
+            return { type: 'page', open: url };
+        }
+        const parts = u.pathname.split('/').filter(Boolean);
+        const first = (parts[0] || '').toLowerCase();
+        if (/(^|\.)m\.me$/i.test(u.hostname)) return { type: 'page', open: url, direct: true };
+        if (first === 'events') return { type: 'event', open: url };
+        if (first === 'groups') return { type: 'group', open: url };
+        if (!/(^|\.)facebook\.com$/i.test(u.hostname) || ['share', 'sharer', 'search', 'photo', 'photo.php', 'watch', 'story.php', 'permalink.php'].includes(first)) return { type: 'page', open: url };
+        let id;
+        if (first === 'profile.php') id = u.searchParams.get('id');
+        else if (['pages', 'p', 'people'].includes(first)) id = parts.slice(1).join('/').match(/(\d{6,})$/)?.[1];
+        else id = parts[0]?.match(/-(\d{9,})$/)?.[1] || parts[0];
+        return id ? { type: 'page', open: `https://m.me/${id}`, direct: true } : { type: 'page', open: url };
+    }
+
+    /** Facebook místa: ručně zadaný nebo dohledaný, u klubu pak z profilu na Bandzone. */
+    function facebookOf(kind, item, rec) {
+        const own = rec?.found?.facebook;
+        const urls = [own, ...(kind === 'club' ? (item?.links || []).map((l) => l.url) : []), ...(kind === 'festival' ? (item?.orgs || []).map((o) => o.facebook) : [])];
+        const url = urls.find((u) => isFacebook(u) && !FB_NOT_ORGANISER.test(u));
+        return url ? { url, ...facebookTarget(url) } : null;
+    }
+    const readableUrl = (u) => {
+        const s = u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+        try {
+            return decodeURIComponent(s);
+        } catch {
+            return s;
+        }
+    };
+    const FB_TYPE = { page: 'stránka', event: 'událost', group: 'skupina' };
+    const FB_HOW = {
+        event: 'Událost zprávy nepřijímá: otevřete stránku nebo profil pořadatele („Pořádá…“) a napište tam.',
+        group: 'Skupina zprávy nepřijímá: napište správci, nebo přidejte příspěvek.',
+        page: '',
+    };
+
+    // Dokud si text neuložíte v Messagingu, platí tenhle.
+    const FB_DEFAULT = `Dobrý den, jsme rocková kapela Rezatý Rakety z Plzně, hrajeme vlastní písničky s českými texty. Rádi bychom si zahráli {{kde}}. Stačí nám uhradit cestu a klidně zahrajeme i jako předkapela.
+
+Ukázka: https://www.youtube.com/watch?v=QAKYTG0TAAE
+Web: https://www.rezatyrakety.cz
+
+Píšeme správně vám, nebo nám poradíte, na koho se obrátit (ideálně e-mail)? Děkujeme!
+Rezatý Rakety`;
+    const facebookText = (kde, name) => mdToText((TEMPLATE.fb || FB_DEFAULT).replaceAll('{{kde}}', kde).replaceAll('{{name}}', name));
 
     function logText(rec) {
         return [...(rec?.log || [])]
@@ -876,7 +943,7 @@
             ...(f.emails || []).map((e) => `<li>${ICONS.mail}<a href="mailto:${esc(e.email)}">${esc(e.email)}</a>${e.type ? `<span class="bk-meta">${esc(e.type)}</span>` : ''}${copyBtn(e.email)}</li>`),
             f.phone ? `<li>${ICONS.phone}<a href="${telHref(f.phone)}">${esc(f.phone)}</a></li>` : '',
             f.web ? `<li>${ICONS.web}${extLink(f.web, hostOf(f.web))}</li>` : '',
-            f.facebook ? `<li>${ICONS.web}${extLink(f.facebook, 'Facebook')}</li>` : '',
+            f.facebook ? `<li>${ICONS.fb}${extLink(f.facebook, 'Facebook')}</li>` : '',
         ].filter(Boolean);
         return `<section class="bk-card"><h3>Dohledané kontakty</h3>
             ${f.organiser ? `<p class="bk-note"><b>${esc(f.organiser)}</b></p>` : ''}
@@ -902,7 +969,16 @@
         return `<section class="bk-card" id="bk-email">
             <div class="bk-card-head"><h3>E-mail</h3>${main ? '<button type="button" class="bk-link" data-email="edit">Upravit</button>' : ''}</div>
             ${main ? `<p class="bk-email-main">${ICONS.mail}<a href="mailto:${esc(main)}">${esc(main)}</a>${copyBtn(main)}</p>` : '<p><button type="button" class="btn btn-ghost btn-sm" data-email="edit">+ Zadat e-mail</button></p>'}
-            <p class="bk-note">${note}</p></section>`;
+            <p class="bk-note">${note}</p>
+            ${main ? '' : facebookLine(kind, item)}</section>`;
+    }
+
+    /** Bez e-mailu: napsat přes Facebook (text se při kliknutí zkopíruje). */
+    function facebookLine(kind, item) {
+        const fb = facebookOf(kind, item, recOf(kind, item));
+        if (!fb) return '';
+        return `<p><a class="btn btn-ghost btn-sm" href="${esc(fb.open)}" data-fb="${esc(fb.url)}" target="_blank" rel="noopener">${ICONS.fb} Zkopírovat text a otevřít Facebook</a></p>
+            ${FB_HOW[fb.type] ? `<p class="bk-note">${FB_HOW[fb.type]}</p>` : ''}`;
     }
 
     function editEmail(kind, item) {
@@ -977,7 +1053,7 @@
         const contacts = [];
         for (const e of c.emails || []) contacts.push(mailLi(e));
         for (const p of c.phones || []) contacts.push(`<li>${ICONS.phone}<a href="${telHref(p)}">${esc(p)}</a></li>`);
-        for (const l of c.links || []) if (safeUrl(l.url)) contacts.push(`<li>${ICONS.web}${extLink(l.url, `${LINK_LABEL[l.type] || l.type} · ${hostOf(l.url)}`)}</li>`);
+        for (const l of c.links || []) if (safeUrl(l.url)) contacts.push(`<li>${isFacebook(l.url) ? ICONS.fb : ICONS.web}${extLink(l.url, `${LINK_LABEL[l.type] || l.type} · ${hostOf(l.url)}`)}</li>`);
         const booking = contacts.length
             ? `<ul class="bk-contacts">${contacts.join('')}</ul>`
             : c.pending
@@ -1787,10 +1863,20 @@
     /** Po kliknutí na e-mail nebo telefon (nebo zkopírování adresy) nabídne zapsat kontakt. */
     function offerLog(how, to) {
         const { kind, item } = selected;
-        offer(how === 'email' ? `Poslali jste e-mail na ${to}?` : `Volali jste ${to}?`, {
+        offer(how === 'facebook' ? 'Text je ve schránce, vložte ho do zprávy. Odesláno?' : how === 'email' ? `Poslali jste e-mail na ${to}?` : `Volali jste ${to}?`, {
             label: 'Zapsat',
             run: () => logContact(kind, item, { d: todayIso(), how, to }).then(() => toast('Zapsáno. Poznámku přidáte v „Zapsat další kontakt“.')),
         });
+    }
+
+    /** Synchronně: jde použít v kliknutí na odkaz do nového okna (stránka pak ztratí fokus a clipboard API selže). */
+    function copySync(text) {
+        const ta = Object.assign(document.createElement('textarea'), { value: text });
+        document.body.append(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
     }
 
     async function copyText(text) {
@@ -1798,12 +1884,7 @@
             await navigator.clipboard.writeText(text);
             return true;
         } catch {
-            const ta = Object.assign(document.createElement('textarea'), { value: text });
-            document.body.append(ta);
-            ta.select();
-            const ok = document.execCommand('copy');
-            ta.remove();
-            return ok;
+            return copySync(text);
         }
     }
 
@@ -2065,6 +2146,12 @@ npm run push           # nahraje je sem</pre>
                     return club && openClub(club);
                 }
             }
+            const fb = e.target.closest('[data-fb]');
+            if (fb) {
+                const { kind, item } = selected;
+                if (!copySync(facebookText(kdeOf(kind, recOf(kind, item) || {}, item), kind === 'town' ? item.city : item.name))) return toast('Text se nepodařilo zkopírovat, najdete ho v Messagingu.', 'error');
+                return offerLog('facebook', fb.dataset.fb);
+            }
             // Klik na e-mail nebo telefon: nabídne zapsat kontakt (odkaz se otevře i tak).
             const contact = e.target.closest('a[href^="mailto:"], a[href^="tel:"]');
             if (contact) {
@@ -2092,6 +2179,7 @@ npm run push           # nahraje je sem</pre>
             if (e.target.name !== 'to') return;
             const how = e.target.form.elements.how;
             if (/@/.test(e.target.value)) how.value = 'email';
+            else if (isFacebook(e.target.value)) how.value = 'facebook';
             else if (/^\+?[\d\s/-]{6,}$/.test(e.target.value)) how.value = 'phone';
         });
         detail.addEventListener('submit', (e) => {
@@ -2281,7 +2369,7 @@ npm run push           # nahraje je sem</pre>
         root = null;
     }
 
-    // ---------- pohled #/emaily ----------
+    // ---------- pohled #/messaging ----------
     /** Název festivalu bez roku, čísla ročníku a úvodního „Festival“. */
     const cleanName = (n) =>
         n
@@ -2353,6 +2441,7 @@ npm run push           # nahraje je sem</pre>
 
     function buildMails() {
         const mails = [];
+        const social = []; // bez adresy pořadatele, ale s Facebookem
         const skipped = [];
         const missing = [];
         for (const [key, rec] of Object.entries(OUT)) {
@@ -2369,23 +2458,26 @@ npm run push           # nahraje je sem</pre>
             const kde = kdeOf(kind, rec, item);
             const fill = (s) => s.replaceAll('{{kde}}', kde).replaceAll('{{name}}', name);
             const entry = { key, kind, rec, item, name, to, src, kde, hint: to ? '' : suggestionOf(rec, item, kind), suggest: to ? '' : suggestedEmail(rec, item, kind), google: to ? '' : googleUrl(rec, item, kind, name), subject: fill(TEMPLATE.subject), body: fill(TEMPLATE.body) };
-            (to ? mails : missing).push(entry);
+            if (!to) entry.fb = facebookOf(kind, item, rec);
+            if (entry.fb) entry.fbText = facebookText(kde, name);
+            (to ? mails : entry.fb ? social : missing).push(entry);
         }
         const byName = (a, b) => a.name.localeCompare(b.name, 'cs');
-        return { mails: mails.sort(byName), skipped: skipped.sort(byName), missing: missing.sort(byName) };
+        return { mails: mails.sort(byName), social: social.sort(byName), skipped: skipped.sort(byName), missing: missing.sort(byName) };
     }
 
-    async function mountEmails(el) {
+    async function mountMessaging(el) {
         root = null;
         el.innerHTML = '<p class="loading">Načítám…</p>';
         await ensureData();
         const draw = () => {
-            const { mails, skipped, missing } = buildMails();
+            const { mails, social, skipped, missing } = buildMails();
             const open = new Set($$('details[data-key][open]', el).map((d) => d.dataset.key));
             el.innerHTML = `
-                <div class="page-head"><div><h1>E-maily</h1><span class="rule"></span></div>
+                <div class="page-head"><div><h1>Messaging</h1><span class="rule"></span></div>
                     <div class="toolbar">
                         <a class="btn btn-ghost" href="#/booking">Mapa bookingu</a>
+                        ${social.length ? `<button type="button" class="btn btn-ghost" id="em-to-fb">${ICONS.fb} Jen Facebook (${social.length})</button>` : ''}
                         ${mails.length ? '<button class="btn btn-rust" id="em-copy-all">Kopírovat adresy</button>' : ''}
                     </div></div>
                 <div class="grid grid-2 bk-mail-grid">
@@ -2394,11 +2486,13 @@ npm run push           # nahraje je sem</pre>
                         <form id="em-tpl" class="fields">
                             ${field('Předmět', `<input name="subject" required maxlength="250" value="${esc(TEMPLATE.subject)}">`, { full: true, required: true })}
                             ${field('Text', `<textarea name="body" required rows="16">${esc(TEMPLATE.body)}</textarea>`, { full: true, required: true, help: '<code>{{kde}}</code> = „v klubu X“ / „na festivalu Y“ (u každého místa jde přepsat), <code>{{name}}</code> = název. Odstavce oddělte prázdným řádkem; <code>**tučně**</code>, <code>*kurzíva*</code>, řádky začínající „- “ jsou odrážky.' })}
+                            ${field('Zpráva na Facebook', `<textarea name="fb" rows="12" class="bk-fb-tpl">${esc(TEMPLATE.fb || FB_DEFAULT)}</textarea>`, { full: true, help: 'Kratší text pro místa, která mají jen Facebook. Zástupky fungují stejně, tučné a kurzíva ne. Prázdné = výchozí text.' })}
                             <div class="field full"><button class="btn btn-dark" type="submit">Uložit šablonu</button></div>
                         </form>
                     </section>
+                    <div class="bk-mail-col">
                     <section class="paper">
-                        <div class="paper-head"><h2>K odeslání (${mails.length})</h2><span class="eyebrow">stav „Oslovit“ s adresou</span></div>
+                        <div class="paper-head"><h2>E-mailem (${mails.length})</h2><span class="eyebrow">stav „Oslovit“ s adresou</span></div>
                         <p class="bk-note">Nic se neodesílá samo. „Napsat“ otevře e-mail v poštovním programu, po odeslání klikněte „Odesláno“: zapíše se kontakt a místo přejde do stavu „Osloveno“.</p>
                         ${mails.length ? `<ul class="bk-mails">${mails.map((m) => `
                             <li><details data-key="${esc(m.key)}" ${open.has(m.key) ? 'open' : ''}>
@@ -2420,11 +2514,42 @@ npm run push           # nahraje je sem</pre>
                         ${missing.length ? `<h3 class="bk-mail-h3">Bez adresy (${missing.length})</h3><ul class="bk-mails bk-mails-plain">${missing.map((m) => `<li><span class="bk-mail-main">${m.item ? `<a class="bk-link" href="#/booking/${m.kind}/${encodeURIComponent(m.item.id)}" title="Otevřít v bookingu"><b>${esc(m.name)}</b></a>` : `<b>${esc(m.name)}</b>`}${m.hint ? `<span class="bk-meta">návrh: ${esc(m.hint)}</span>` : ''}</span><span class="bk-mail-acts"><a class="btn btn-ghost btn-sm" href="${esc(m.google)}" target="_blank" rel="noopener">Google</a>${m.suggest ? `<button type="button" class="btn btn-ghost btn-sm" data-use="${esc(m.key)}" title="Použít ${esc(m.suggest)}">Použít návrh</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" data-edit="${esc(m.key)}">Zadat adresu…</button></span></li>`).join('')}</ul>` : ''}
                         ${skipped.length ? `<h3 class="bk-mail-h3">Vynechané (${skipped.length})</h3><ul class="bk-mails bk-mails-plain">${skipped.map((m) => `<li><span class="bk-mail-main"><b>${esc(m.name)}</b><span class="bk-meta">${esc(m.rec.mailSkip)}</span></span><button type="button" class="btn btn-ghost btn-sm" data-edit="${esc(m.key)}">Upravit…</button></li>`).join('')}</ul>` : ''}
                     </section>
+                    ${social.length ? `<section class="paper" id="em-fb">
+                        <div class="paper-head"><h2>${ICONS.fb} Přes Facebook (${social.length})</h2><span class="eyebrow">bez adresy pořadatele</span></div>
+                        <p class="bk-note">„Napsat“ zkopíruje zprávu a otevře Messenger nebo událost. Zprávu tam vložte, odešlete a pak klikněte „Odesláno“.</p>
+                        <ul class="bk-mails">${social.map((m) => `
+                            <li><details data-key="${esc(m.key)}" ${open.has(m.key) ? 'open' : ''}>
+                                <summary><span class="bk-mail-main"><b>${esc(m.name)}</b><span class="bk-meta">${ICONS.fb} ${FB_TYPE[m.fb.type]} · ${esc(readableUrl(m.fb.url))}</span></span>
+                                    <span class="bk-mail-acts">
+                                        <a class="btn btn-ghost btn-sm" href="${esc(m.fb.open)}" data-fb-open="${esc(m.key)}" target="_blank" rel="noopener">Napsat</a>
+                                        <button type="button" class="btn btn-rust btn-sm" data-sent="${esc(m.key)}">Odesláno</button>
+                                    </span></summary>
+                                <div class="bk-mail-body">
+                                    ${FB_HOW[m.fb.type] ? `<p class="bk-note">${FB_HOW[m.fb.type]}</p>` : ''}
+                                    ${m.rec.found?.organiser ? `<p class="bk-meta"><b>Pořadatel:</b> ${esc(m.rec.found.organiser)}</p>` : ''}
+                                    ${m.rec.found?.note ? `<p class="bk-meta">${esc(m.rec.found.note)}</p>` : ''}
+                                    <div class="bk-mail-preview">${mdToHtml(m.fbText)}</div>
+                                    ${m.hint ? `<p class="bk-meta">Náhradní e-mail: ${esc(m.hint)}</p>` : ''}
+                                    <div class="bk-linkrow">
+                                        <button type="button" class="btn btn-ghost btn-sm" data-copy-text="${esc(m.key)}">Kopírovat text</button>
+                                        ${m.fb.open !== m.fb.url ? `<a class="btn btn-ghost btn-sm" href="${esc(m.fb.url)}" target="_blank" rel="noopener">Stránka na Facebooku</a>` : ''}
+                                        ${m.suggest ? `<button type="button" class="btn btn-ghost btn-sm" data-use="${esc(m.key)}" title="Použít ${esc(m.suggest)}">Psát radši na e-mail</button>` : ''}
+                                        <a class="btn btn-ghost btn-sm" href="${esc(m.google)}" target="_blank" rel="noopener">Google</a>
+                                        <button type="button" class="btn btn-ghost btn-sm" data-edit="${esc(m.key)}">Adresa a oslovení…</button>
+                                        ${m.item ? `<a class="btn btn-ghost btn-sm" href="#/booking/${m.kind}/${encodeURIComponent(m.item.id)}">Na mapě</a>` : ''}
+                                    </div>
+                                </div>
+                            </details></li>`).join('')}</ul>
+                    </section>` : ''}
+                    </div>
                 </div>`;
             return mails;
         };
         let mails = draw();
-        const find = (key) => buildMails().mails.find((m) => m.key === key);
+        const find = (key) => {
+            const { mails: m, social } = buildMails();
+            return [...m, ...social].find((x) => x.key === key);
+        };
 
         el.onsubmit = async (e) => {
             if (e.target.id !== 'em-tpl') return;
@@ -2432,7 +2557,7 @@ npm run push           # nahraje je sem</pre>
             const fd = Object.fromEntries(new FormData(e.target));
             try {
                 await api('booking_template_save', fd);
-                TEMPLATE = { subject: fd.subject.trim(), body: fd.body.trim() };
+                TEMPLATE = { subject: fd.subject.trim(), body: fd.body.trim(), fb: fd.fb.trim() };
                 toast('Šablona uložena.');
                 mails = draw();
             } catch (err) {
@@ -2446,6 +2571,15 @@ npm run push           # nahraje je sem</pre>
                 if (await copyText(list.join(', '))) toast(`Zkopírováno: ${n_(list.length, 'email')}`);
                 return;
             }
+            if (t.closest('#em-to-fb')) return $('#em-fb', el)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            const fbOpen = t.closest('[data-fb-open]');
+            if (fbOpen) {
+                // Odkaz se otevře sám, tady jen text do schránky (musí být synchronně).
+                const m = find(fbOpen.dataset.fbOpen);
+                const ok = m && copySync(m.fbText);
+                toast(ok ? 'Zpráva je ve schránce, vložte ji na Facebooku.' : 'Text se nepodařilo zkopírovat, použijte „Kopírovat text“.', ok ? undefined : 'error');
+                return;
+            }
             const sent = t.closest('[data-sent]');
             if (sent) {
                 e.preventDefault();
@@ -2453,7 +2587,7 @@ npm run push           # nahraje je sem</pre>
                 if (!m) return;
                 sent.disabled = true;
                 try {
-                    await recCall('booking_log_add', { key: m.key, d: todayIso(), how: 'email', to: m.to, note: `Předmět: ${m.subject}` });
+                    await recCall('booking_log_add', m.fb ? { key: m.key, d: todayIso(), how: 'facebook', to: m.fb.url.slice(0, 255) } : { key: m.key, d: todayIso(), how: 'email', to: m.to, note: `Předmět: ${m.subject}` });
                     toast(`${m.name}: zapsáno jako osloveno.`);
                     mails = draw();
                 } catch {
@@ -2463,7 +2597,8 @@ npm run push           # nahraje je sem</pre>
             }
             const use = t.closest('[data-use]');
             if (use) {
-                const m = buildMails().missing.find((x) => x.key === use.dataset.use);
+                const lists = buildMails();
+                const m = [...lists.missing, ...lists.social].find((x) => x.key === use.dataset.use);
                 if (!m?.suggest) return;
                 use.disabled = true;
                 try {
@@ -2478,7 +2613,7 @@ npm run push           # nahraje je sem</pre>
             const ct = t.closest('[data-copy-text]');
             if (ct) {
                 const m = find(ct.dataset.copyText);
-                if (m && (await copyText(`${m.subject}\n\n${mdToText(m.body)}`))) toast('Text zkopírován.');
+                if (m && (await copyText(m.fb ? m.fbText : `${m.subject}\n\n${mdToText(m.body)}`))) toast('Text zkopírován.');
                 return;
             }
             const ed = t.closest('[data-edit]');
@@ -2494,6 +2629,7 @@ npm run push           # nahraje je sem</pre>
                     title: rec.name || key,
                     body: `<div class="fields">
                         ${field('Komu', `<input name="mailTo" type="email" maxlength="255" value="${esc(rec.mailTo || '')}" placeholder="${esc(auto.to || 'e-mailová adresa')}">`, { full: true, help: auto.to ? `Prázdné = ${esc(auto.to)} (${esc(auto.src)})` : hint ? `Návrh: ${esc(hint)}` : '' })}
+                        ${field('Facebook', `<input name="facebook" maxlength="500" value="${esc(rec.found?.facebook || '')}" placeholder="https://www.facebook.com/…">`, { full: true, help: 'Stránka, profil nebo událost pořadatele. Použije se, když není adresa.' })}
                         ${field('Oslovení {{kde}}', `<input name="mailKde" maxlength="255" value="${esc(rec.mailKde || '')}" placeholder="${esc(kdeOf(kind, { ...rec, mailKde: null }, item))}">`, { full: true, help: 'Např. „na Pivních slavnostech Pod vrčeňskou pípou“. Prázdné = výchozí.' })}
                         ${field('Vynechat (důvod)', `<input name="mailSkip" maxlength="255" value="${esc(rec.mailSkip || '')}" placeholder="vyplňte, pokud sem nepsat">`, { full: true })}
                     </div>`,
@@ -2511,5 +2647,5 @@ npm run push           # nahraje je sem</pre>
         };
     }
 
-    window.RRBooking = { mount, onRoute, unmount, mountEmails, openMatcher, reload: () => ensureData(true) };
+    window.RRBooking = { mount, onRoute, unmount, mountMessaging, openMatcher, reload: () => ensureData(true) };
 })();

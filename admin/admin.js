@@ -685,9 +685,9 @@ views.booking = async (root) => {
 views.booking.full = true;
 views.booking.onRoute = () => window.RRBooking?.onRoute();
 
-views.emaily = async (root) => {
+views.messaging = async (root) => {
     await loadBooking();
-    return window.RRBooking.mountEmails(root);
+    return window.RRBooking.mountMessaging(root);
 };
 
 /* ------------------------------------------------------------ router + boot */
@@ -695,6 +695,7 @@ views.emaily = async (root) => {
 async function render() {
     if (!state.user) return;
     const name = location.hash.replace(/^#\/?/, '').split('/')[0] || 'prehled';
+    if (name === 'emaily') return location.replace('#/messaging'); // dřívější název stránky
     const view = views[name] ? name : 'prehled';
     // Pohled s vlastním routováním (booking: #/booking/club/…) se při změně hashe nepřekresluje celý.
     if (view === state.view && views[view].onRoute) return views[view].onRoute();

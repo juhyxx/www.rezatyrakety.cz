@@ -133,6 +133,22 @@ function booking_touch(string $key): void
     q('UPDATE booking_outreach SET updated_at = NOW(), updated_by = ? WHERE place_key = ?', [booking_user(), $key]);
 }
 
+/** Adresa na Facebooku: doplní https://, jiný web odmítne. Prázdné = null. */
+function booking_facebook_url(mixed $v): ?string
+{
+    $u = booking_text($v, 500);
+    if ($u === '') {
+        return null;
+    }
+    if (!preg_match('#^https?://#i', $u)) {
+        $u = 'https://' . $u;
+    }
+    if (!preg_match('#^https?://([a-z0-9-]+\.)*(facebook\.com|fb\.com|fb\.me|m\.me)/[^\s<>"]+$#i', $u)) {
+        throw new HttpError(422, 'Neplatný odkaz na Facebook (např. https://www.facebook.com/nazevstranky).');
+    }
+    return $u;
+}
+
 function booking_contact_id(): string
 {
     return base_convert((string)(int)(microtime(true) * 1000), 10, 36) . bin2hex(random_bytes(3));
@@ -250,7 +266,7 @@ function a_booking_log_delete(): array
     return ['key' => $key, 'record' => booking_record($key)];
 }
 
-/** E-mailové výjimky: komu psát, proč vynechat, jak oslovit ({{kde}}). */
+/** E-mailové výjimky: komu psát, proč vynechat, jak oslovit ({{kde}}); nepovinně i Facebook (do found). */
 function a_booking_mail_set(): array
 {
     require_user();
@@ -260,6 +276,8 @@ function a_booking_mail_set(): array
     if ($to !== '' && !filter_var($to, FILTER_VALIDATE_EMAIL)) {
         throw new HttpError(422, 'Neplatná e-mailová adresa.');
     }
+    $setFb = array_key_exists('facebook', $in);
+    $fb = $setFb ? booking_facebook_url($in['facebook']) : null;
     booking_ensure_record($key);
     q('UPDATE booking_outreach SET mail_to = ?, mail_skip = ?, mail_kde = ? WHERE place_key = ?', [
         $to ?: null,
@@ -267,6 +285,13 @@ function a_booking_mail_set(): array
         booking_text($in['mailKde'] ?? '', 255) ?: null,
         $key,
     ]);
+    if ($setFb) {
+        $found = json_decode(row('SELECT found FROM booking_outreach WHERE place_key = ?', [$key])['found'] ?? '', true) ?: [];
+        if ($fb !== ($found['facebook'] ?? null)) {
+            $found['facebook'] = $fb;
+            q('UPDATE booking_outreach SET found = ? WHERE place_key = ?', [array_filter($found) ? booking_json($found) : null, $key]);
+        }
+    }
     booking_touch($key);
     return ['key' => $key, 'record' => booking_record($key)];
 }
@@ -395,7 +420,14 @@ function a_booking_template_save(): array
     if (mb_strlen($body) > 20000) {
         throw new HttpError(422, 'Text je příliš dlouhý.');
     }
-    booking_setting_set('mail_template', booking_json(['subject' => $subject, 'body' => $body]));
+    // Text pro Facebook je nepovinný; když ho prohlížeč nepošle, zůstane uložený.
+    $fb = array_key_exists('fb', input())
+        ? trim((string)input()['fb'])
+        : (string)(json_decode(booking_setting('mail_template') ?? 'null', true)['fb'] ?? '');
+    if (mb_strlen($fb) > 20000) {
+        throw new HttpError(422, 'Text pro Facebook je příliš dlouhý.');
+    }
+    booking_setting_set('mail_template', booking_json(['subject' => $subject, 'body' => $body, 'fb' => $fb]));
     return ['ok' => true];
 }
 

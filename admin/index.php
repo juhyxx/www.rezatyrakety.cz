@@ -51,7 +51,7 @@ $v = fn(string $f) => substr(md5_file(__DIR__ . "/$f") ?: '', 0, 8);
                 <a href="#/koncerty" data-view="koncerty">Koncerty</a>
                 <a href="#/kluby" data-view="kluby">Kluby</a>
                 <a href="#/booking" data-view="booking">Booking</a>
-                <a href="#/emaily" data-view="emaily">E-maily</a>
+                <a href="#/messaging" data-view="messaging">Messaging</a>
                 <a href="#/uzivatele" data-view="uzivatele">Uživatelé</a>
             </nav>
             <div class="who">
